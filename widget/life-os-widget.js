@@ -473,10 +473,10 @@ async function saveMoney(d, settings, kind) {
   return `${kind === "in" ? "Inkomst" : "Uitgave"} · ${d.cat} · ${eur(d.amount)}${desc !== d.cat ? " · " + desc : ""}`;
 }
 async function saveStage(d) {
-  const rec = {id: uid(), date: d.date, from: d.from, to: d.to, pause: d.pause || 0, minutes: d.minutes, what: d.what || ""};
+  const rec = {id: uid(), date: d.date, from: d.from, to: d.to, pause: d.pause || 0, minutes: d.minutes, what: d.what || "", loc: d.loc === "thuis" ? "thuis" : "stage"};
   let tot = 0;
   await updateDoc("stage", x => { x = x || {goal: 130, student: "Ade Vansteenkiste", opleiding: "Master Sporttraining & Coaching – UGent", place: "Bonami Sportmedisch Centrum", mentor: "", entries: [], tasks: [], history: []}; x.entries = (x.entries || []).concat(rec); tot = x.entries.reduce((a, e) => a + (e.minutes || 0), 0); return x; });
-  return `Stage · ${hm(rec.minutes)} op ${d.date.slice(8, 10)}/${d.date.slice(5, 7)} · totaal ${hm(tot)}`;
+  return `Stage${rec.loc === "thuis" ? " (thuis)" : ""} · ${hm(rec.minutes)} op ${d.date.slice(8, 10)}/${d.date.slice(5, 7)} · totaal ${hm(tot)}`;
 }
 async function saveList(d) {
   const text = ucf(d.text.trim());
@@ -618,7 +618,9 @@ function draw() {
   $("#dot").style.background = TYPE === "voorschot" ? (CTX.othersColor || "") : "";
   $("#sw").innerHTML = ORIG !== "kot" ? "" : '<div class="seg3">' + [["kot", "Kot · " + CTX.recipient], ["in", "Voorschot"], ["out", "Schuld"]].map(o => '<button type="button" data-sw="' + o[0] + '" class="' + ((TYPE === "kot" ? "kot" : st.dir) === o[0] ? "on" : "") + '">' + esc(o[1]) + '</button>').join("") + '</div>';
   if (TYPE === "stage") { $("#sub").textContent = (CTX.place ? CTX.place + " · " : "") + CTX.stageTot + " van " + CTX.goal + "u";
-    h = '<div class="pick on"><span>Datum</span><input type="date" id="sdate" value="' + CTX.today + '" max="' + CTX.today + '"></div>' +
+    window.LOC = el => document.querySelectorAll("#locseg button").forEach(x => x.classList.toggle("on", x === el));
+    h = '<div class="seg3" id="locseg" style="grid-template-columns:1fr 1fr;margin-bottom:12px">' + [["stage", "Op stage"], ["thuis", "Thuis"]].map((o, i) => '<button type="button" data-loc="' + o[0] + '" class="' + (i ? "" : "on") + '" onclick="LOC(this)">' + o[1] + '</button>').join("") + '</div>' +
+      '<div class="pick on"><span>Datum</span><input type="date" id="sdate" value="' + CTX.today + '" max="' + CTX.today + '"></div>' +
       '<div class="tri"><label><span class="l2">Van</span><input class="t" type="time" id="from" value="' + CTX.lastFrom + '"></label><label><span class="l2">Tot</span><input class="t" type="time" id="to" value="' + CTX.lastTo + '"></label></div>' +
       '<div class="pick" style="margin-top:10px"><span>Pauze (minuten)</span><input id="pause" inputmode="numeric" placeholder="0" style="width:90px"></div>' +
       '<div class="mine" id="scalc"></div>' +
@@ -696,7 +698,7 @@ function collect() {
   if ($("#amount")) d.amount = parseAmount($("#amount").value);
   if (TYPE === "kot") { d.cat = st.cat; d.desc = $("#desc").value; d.settled = $("#settled").checked; if (!(d.amount > 0)) return "Vul een bedrag in, bv. 5,45"; if (!d.cat) return "Kies een categorie"; }
   if (TYPE === "uitgave" || TYPE === "inkomst") { d.cat = st.cat; d.desc = $("#desc").value; d.hours = $("#hours") ? parseAmount($("#hours").value) || null : null; if (!(d.amount > 0)) return "Vul een bedrag in"; if (!d.cat) return "Kies een categorie"; }
-  if (TYPE === "stage") { d.date = $("#sdate").value; d.from = $("#from").value; d.to = $("#to").value; d.pause = Math.max(0, parseInt($("#pause").value, 10) || 0); d.minutes = smin(); d.what = $("#what").value.trim(); if (!d.date) return "Kies een datum"; if (!(d.minutes > 0)) return "Vul van en tot in"; return d; }
+  if (TYPE === "stage") { d.date = $("#sdate").value; d.from = $("#from").value; d.to = $("#to").value; d.pause = Math.max(0, parseInt($("#pause").value, 10) || 0); d.minutes = smin(); d.what = $("#what").value.trim(); d.loc = (document.querySelector("#locseg button.on") || {dataset: {loc: "stage"}}).dataset.loc; if (!d.date) return "Kies een datum"; if (!(d.minutes > 0)) return "Vul van en tot in"; return d; }
   if (TYPE === "lijstje") { d.text = $("#text").value; if (!d.text.trim()) return "Wat wil je doen?"; }
   if (TYPE === "taak") { d.title = $("#title").value; d.date = $("#deadline").value || ""; d.time = $("#time").value; d.reminder = !!d.time; d.cat = st.cat;
     if (d.cat === "__new") { d.cat = $("#newCat").value.trim().replace(/^./, c => c.toUpperCase()); d.newCat = true; if (!d.cat) return "Geef je nieuwe categorie een naam"; } d.urgent = $("#urgent").checked; if (!d.title.trim()) return "Wat moet er gebeuren?"; if (!d.cat) return "Kies een categorie"; }
