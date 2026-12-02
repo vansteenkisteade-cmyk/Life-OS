@@ -621,6 +621,16 @@ button:disabled{opacity:.45;cursor:not-allowed}
   :where(button,[role=button],a.share,.crow,.bigan,.tblock,.wkday,.mday,.latepill,.kcard,.chip,.txrow,.trow):active,.hi h1 a:active{transform:none}
   .nudge{animation:none}
 }
+.stagebar{display:flex}.stagebar i{border-radius:0}.stagebar i:first-child{border-radius:999px 0 0 999px}.stagebar i:last-child{border-top-right-radius:999px;border-bottom-right-radius:999px}
+.stagebar i.home{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c-stage) 55%,transparent) 0 4px,color-mix(in srgb,var(--c-stage) 30%,transparent) 4px 8px)}
+.stsplit{display:flex;gap:16px;margin-top:8px;font-size:12.5px;color:var(--text-2)}.stsplit span{display:inline-flex;align-items:center;gap:6px}.stsplit b{color:var(--text);font-weight:600}
+.stsplit i{width:10px;height:10px;border-radius:3px;background:var(--c-stage)}.stsplit i.home{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c-stage) 55%,transparent) 0 2px,color-mix(in srgb,var(--c-stage) 30%,transparent) 2px 4px)}
+.loctag{display:inline-block;font-size:11px;font-weight:600;color:var(--c-stage);background:color-mix(in srgb,var(--c-stage) 12%,transparent);border-radius:6px;padding:0 6px;margin-right:6px;line-height:17px}
+.locpick{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--surface-2)}
+.locpick button{border:0;background:none;min-height:40px;border-radius:10px;font:inherit;font-size:15px;font-weight:600;color:var(--text-2);transition:background-color 150ms ease,color 150ms ease,box-shadow 150ms ease,transform 160ms var(--ease-out)}
+.locpick button[aria-checked="true"]{background:var(--c-stage);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.stagebar i:first-child:not(.home){background:var(--c-stage)}
+.locpick button:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -1827,8 +1837,10 @@ function vKotReview(){
         ${M.st && M.calc.map[M.st.id].untilPaid > 0 ? `<button class="btn sm" style="margin-top:10px" data-k="mark-paid">Markeer als volledig terugbetaald (${eur(M.calc.map[M.st.id].untilPaid)})</button>` : ""}
       </div>
       <div class="card stack" style="gap:10px">
-        ${M.st ? `<button class="btn primary" data-k="save-st">Wijzigingen opslaan</button>
-          <div class="exprow"><span class="small" style="font-weight:600">Rekening${M.billX.n ? " (kot + extra apart in één bericht)" : ""}</span><a class="btn sm primary wa" href="${waLink(M.st.id, "all")}" target="_blank" rel="noopener">${IC.wa}${waNumber(kotSet().phone) ? "Stuur naar " + esc(kotSet().recipient || "Mama") : "Stuur via WhatsApp"}</a><button class="btn sm" data-k="exp" data-f="txt" data-part="all">Tekst kopiëren</button><button class="btn sm" data-k="exp" data-f="pdf" data-part="all">PDF</button><button class="btn sm" data-k="exp" data-f="png" data-part="all">Afbeelding</button></div>
+        ${M.st ? `<button class="btn" data-k="save-st">Wijzigingen opslaan</button>
+          ${(prebuildBill(M.st.id), "")}<button class="btn primary" style="background:var(--c-kot);border-color:var(--c-kot);color:#fff;min-height:48px;font-size:16px;justify-content:center" data-k="share-img">${IC.share || ""}Stuur rekening naar ${esc(kotSet().recipient || "Mama")}</button>
+          <p class="small muted" style="margin:-4px 0 0">Je krijgt de rekening als afbeelding, zoals hierboven. Kies WhatsApp en dan ${esc(kotSet().recipient || "Mama")}.</p>
+          <div class="exprow"><span class="small" style="font-weight:600">Andere manieren</span><a class="btn sm" href="${waLink(M.st.id, "all")}" target="_blank" rel="noopener">${IC.wa}Als tekst</a><button class="btn sm" data-k="exp" data-f="png" data-part="all">Afbeelding bewaren</button><button class="btn sm" data-k="exp" data-f="pdf" data-part="all">PDF</button><button class="btn sm" data-k="exp" data-f="txt" data-part="all">Tekst kopiëren</button></div>
           ${waNumber(kotSet().phone) ? "" : `<p class="small muted" style="margin:0">Tip: leg het gsm-nummer van ${esc(kotSet().recipient || "Mama")} vast bij Instellingen → Kot, dan opent WhatsApp meteen haar chat.</p>`}
           <button class="btn sm ghost danger" data-k="del-st">Afrekening verwijderen (items worden weer open)</button>`
         : `<button class="btn primary" data-k="finalize" ${M.sel.length || M.payments.length ? "" : "disabled"}>Afrekening afronden</button><p class="small muted" style="margin:0">Daarna kun je ze exporteren als PDF, afbeelding of tekst. Je kunt ze later nog heropenen en aanpassen.</p>`}
@@ -1940,6 +1952,28 @@ function buildPNG(d, part){
     c.toBlob(bl => res({blob: bl, url: c.toDataURL("image/png")}), "image/png");
   });
 }
+
+/* rekening als afbeelding delen via het deelmenu (WhatsApp → Mama). De afbeelding wordt vooraf
+   klaargezet, zodat het deelmenu meteen bij de tik opent (iPhone eist dat). */
+let BILLIMG = {id: null, sig: "", file: null, p: null};
+function prebuildBill(stId){
+  try {
+    const d = statementDoc(stId), sig = JSON.stringify([d.items.map(i => [i.id, i.amount, i.cat, i.label]), d.iban, d.wnr]);
+    if (BILLIMG.id === stId && BILLIMG.sig === sig && (BILLIMG.file || BILLIMG.p)) return;
+    BILLIMG = {id: stId, sig, file: null, p: null};
+    BILLIMG.p = buildPNG(d, "all").then(({blob}) => { if (BILLIMG.sig === sig) BILLIMG.file = new File([blob], `Kot-week-${d.wnr}.png`, {type: "image/png"}); });
+  } catch(e) {}
+}
+async function shareBill(stId){
+  const ready = BILLIMG.id === stId && BILLIMG.file;
+  if (ready && navigator.canShare && navigator.canShare({files: [BILLIMG.file]})) {
+    try { await navigator.share({files: [BILLIMG.file]}); } catch(e) { if (e && e.name !== "AbortError") exportStatement(stId, "png", "all"); }
+    return;
+  }
+  if (!ready && BILLIMG.p) { await BILLIMG.p; if (BILLIMG.file && navigator.canShare && navigator.canShare({files: [BILLIMG.file]})) { try { await navigator.share({files: [BILLIMG.file]}); return; } catch(e) { if (e && e.name === "AbortError") return; } } }
+  // geen deelmenu (bv. laptop): toon of bewaar de afbeelding
+  exportStatement(stId, "png", "all");
+}
 async function exportStatement(stId, fmt, part){
   part = part || "all";
   const d = statementDoc(stId), base = `${part === "extra" ? "Extra" : "Kot"}-week-${d.wnr}-${d.ws}`;
@@ -1968,6 +2002,8 @@ function stageData(){
   return S.stage;
 }
 const tmin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ""); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+const isHome = e => e && e.loc === "thuis";
+function stageSplit(list){ let site = 0, home = 0, nSite = 0, nHome = 0; list.forEach(e => { if (isHome(e)) { home += e.minutes; nHome++; } else { site += e.minutes; nSite++; } }); return {site, home, nSite, nHome}; }
 function stageMinutes(from, to, pause){ const a = tmin(from), b = tmin(to); if (a == null || b == null) return 0; let d = b - a; if (d <= 0) d += 1440; return Math.max(0, d - (+pause || 0)); }
 const hm = min => { min = Math.round(min || 0); const h = Math.floor(min / 60), m = min % 60; return h + "u" + String(m).padStart(2, "0"); };
 const hdec = min => (Math.round((min || 0) / 6) / 10).toString().replace(".", ",");
@@ -1985,15 +2021,17 @@ function vStage(){
     if (perDay > 0) { const end = new Date(); end.setDate(end.getDate() + Math.ceil(left / perDay)); pace = `Aan dit tempo (${hm(perDay * 7)} per week) ben je klaar rond ${fmtDate(end.toISOString().slice(0, 10))}.`; }
   }
   const months = {}; list.forEach(e => (months[e.date.slice(0, 7)] = months[e.date.slice(0, 7)] || []).push(e));
+  const SP = stageSplit(list), sitePct = goal ? Math.min(100, SP.site / goal * 100) : 0, homePct = goal ? Math.min(100 - sitePct, SP.home / goal * 100) : 0;
   const open = st.tasks.filter(t => !t.done).sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999")), done = st.tasks.filter(t => t.done);
   return header("Stage", `${esc(st.place || "Stageplaats")} · doel ${st.goal || 130} uur`, `<button class="btn" data-st="export">${IC.copy.replace(/width="14" height="14"/, 'width="15" height="15"')}Logboek</button><button class="btn primary" data-st="add">+ Uren</button>`) +
   `<div class="okard stagehero" style="--cc:var(--c-stage)">
     <div class="row" style="align-items:flex-end;gap:14px;flex-wrap:wrap">
       <div><div class="small muted">Gepresteerd</div><div class="stagebig">${hm(tot)}<span> / ${st.goal || 130}u</span></div></div>
       <span class="spacer"></span>
-      <div class="stagestats"><div><b>${pct}%</b><span>klaar</span></div><div><b>${hm(left)}</b><span>nog te doen</span></div><div><b>${hm(thisWeek)}</b><span>deze week</span></div><div><b>${list.length}</b><span>${list.length === 1 ? "keer" : "keer"} geweest</span></div></div>
+      <div class="stagestats"><div><b>${pct}%</b><span>klaar</span></div><div><b>${hm(left)}</b><span>nog te doen</span></div><div><b>${hm(thisWeek)}</b><span>deze week</span></div><div><b>${SP.nSite}</b><span>keer ter plaatse</span></div></div>
     </div>
-    <div class="stagebar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Voortgang stage-uren"><i style="width:${pct}%"></i></div>
+    <div class="stagebar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Voortgang stage-uren"><i style="width:${sitePct}%"></i>${SP.home ? `<i class="home" style="width:${homePct}%"></i>` : ""}</div>
+    <div class="stsplit"><span><i></i>Ter plaatse <b>${hm(SP.site)}</b></span><span><i class="home"></i>Thuis <b>${hm(SP.home)}</b></span></div>
     ${tot >= Math.min(goal, 6000) && tot > 0 ? `<div class="stdone"><div><b>${tot >= goal ? `Je ${st.goal || 130} uur zijn rond.` : `Je hebt al ${hm(tot)}, nog ${hm(goal - tot)} tot ${st.goal || 130}u.`}</b><span>Klaar met deze stage? Rond ze af: alles gaat naar je stagegeschiedenis en deze pagina is weer leeg voor je volgende stage.</span></div><button class="btn primary" data-st="finish">Stage afronden</button></div>` : ""}
     ${tot < goal && pace ? `<p class="small muted" style="margin:8px 0 0">${pace}</p>` : ""}
   </div>
@@ -2002,7 +2040,7 @@ function vStage(){
       ${list.length ? Object.keys(months).sort().reverse().map(k => { const es = months[k].slice().reverse(), mt = es.reduce((a, e) => a + e.minutes, 0);
         return `<div class="group-h" style="display:flex"><span>${MONTHS[+k.slice(5) - 1]} ${k.slice(0, 4)}</span><span class="spacer"></span><span>${hm(mt)}</span></div>` + es.map(e => `<div class="strow" data-st="edit" data-id="${e.id}" role="button" tabindex="0">
           <div class="stdate"><b>${new Date(e.date + "T12:00:00").getDate()}</b><span>${DAYS[new Date(e.date + "T12:00:00").getDay()]}</span></div>
-          <div class="stmain"><div class="t">${e.what ? esc(e.what) : '<span class="muted">Geen omschrijving</span>'}</div><div class="m">${esc(e.from)} – ${esc(e.to)}${e.pause ? ` · ${e.pause} min pauze` : ""}</div></div>
+          <div class="stmain"><div class="t">${e.what ? esc(e.what) : '<span class="muted">Geen omschrijving</span>'}</div><div class="m">${isHome(e) ? '<span class="loctag">Thuis</span>' : ""}${esc(e.from)} – ${esc(e.to)}${e.pause ? ` · ${e.pause} min pauze` : ""}</div></div>
           <div class="sthours">${hm(e.minutes)}</div></div>`).join(""); }).join("")
       : `<div class="empty-state" style="padding:18px 4px"><p style="margin:0 0 4px;font-weight:600">Nog geen uren ingevuld</p><p class="small muted" style="margin:0">Tik op <strong>+ Uren</strong>, vul in van wanneer tot wanneer je er was en wat je deed. De uren rekenen zichzelf uit.</p></div>`}
     </div>
@@ -2032,10 +2070,12 @@ function stTaskRow(t){
 }
 function stageForm(existing){
   const st = stageData(), last = stageSorted().slice(-1)[0];
-  const e = existing ? {...existing} : {id:uid(), date:todayISO(), from: last ? last.from : "09:00", to: last ? last.to : "17:00", pause: 0, what:""};
+  const e = existing ? {...existing} : {id:uid(), date:todayISO(), from: last ? last.from : "09:00", to: last ? last.to : "17:00", pause: 0, what:"", loc: "stage"};
+  if (!e.loc) e.loc = "stage";
   openModal(`<h2><span>${existing ? "Uren bewerken" : "Stage-uren toevoegen"}</span><button class="btn sm ghost" data-x aria-label="Sluiten">✕</button></h2>
     <form autocomplete="off">
-      <label class="f">Datum<input class="inp" type="date" name="date" value="${e.date}" required></label>
+      <div class="locpick" role="radiogroup" aria-label="Waar">${[["stage","Op stage"],["thuis","Thuis"]].map(([k,l]) => `<button type="button" role="radio" data-loc="${k}" aria-checked="${e.loc === k}">${l}</button>`).join("")}</div>
+      <label class="f" style="margin-top:12px">Datum<input class="inp" type="date" name="date" value="${e.date}" required></label>
       <div class="formgrid" style="margin-top:12px;grid-template-columns:repeat(2,minmax(0,1fr))">
         <label class="f">Van<input class="inp" type="time" name="from" value="${esc(e.from)}" required></label>
         <label class="f">Tot<input class="inp" type="time" name="to" value="${esc(e.to)}" required></label>
@@ -2050,16 +2090,18 @@ function stageForm(existing){
     const upd = () => { const m = stageMinutes(form.from.value, form.to.value, parseInt(form.pause.value, 10) || 0), over = tmin(form.to.value) != null && tmin(form.from.value) != null && tmin(form.to.value) <= tmin(form.from.value);
       calc.innerHTML = m > 0 ? `<b>${hm(m)}</b><span>${hdec(m)} uur${over ? " · tot na middernacht" : ""}</span>` : `<span>Vul van en tot in</span>`; };
     ["from", "to", "pause"].forEach(n => form[n].addEventListener("input", upd)); upd();
+    let loc = e.loc;
+    sh.querySelectorAll("[data-loc]").forEach(b => b.onclick = () => { loc = b.dataset.loc; sh.querySelectorAll("[data-loc]").forEach(x => x.setAttribute("aria-checked", x === b)); });
     sh.querySelector("[data-x]").onclick = () => closeModal();
     const del = sh.querySelector("[data-del]"); if (del) del.onclick = () => { const old = st.entries.find(x => x.id === e.id); st.entries = st.entries.filter(x => x.id !== e.id); persist(["stage"]); closeModal(); render(); toast("Uren verwijderd", () => { st.entries.push(old); persist(["stage"]); render(); }); };
     form.onsubmit = ev => { ev.preventDefault();
       const pause = Math.max(0, parseInt(form.pause.value, 10) || 0), minutes = stageMinutes(form.from.value, form.to.value, pause), err = sh.querySelector("[data-err]");
       if (!form.date.value) { err.textContent = "Kies een datum."; return; }
       if (!(minutes > 0)) { err.textContent = "Controleer je uren: van, tot en pauze."; return; }
-      const rec = {...e, date: form.date.value, from: form.from.value, to: form.to.value, pause, minutes, what: form.what.value.trim()};
+      const rec = {...e, date: form.date.value, from: form.from.value, to: form.to.value, pause, minutes, what: form.what.value.trim(), loc};
       const i = st.entries.findIndex(x => x.id === e.id); if (i >= 0) st.entries[i] = rec; else st.entries.push(rec);
       persist(["stage"]); closeModal(); render();
-      toast(`${hm(minutes)} stage op ${fmtDate(rec.date)} · totaal ${hm(stageTotal())}`, existing ? null : () => { st.entries = st.entries.filter(x => x.id !== rec.id); persist(["stage"]); render(); });
+      toast(`${hm(minutes)} ${loc === "thuis" ? "thuis" : "op stage"} op ${fmtDate(rec.date)} · totaal ${hm(stageTotal())}`, existing ? null : () => { st.entries = st.entries.filter(x => x.id !== rec.id); persist(["stage"]); render(); });
     };
     if (!existing) setTimeout(() => form.what.focus(), 40);
   });
@@ -2102,13 +2144,14 @@ function stageHistory(id){
 function stageLogText(st = stageData()){
   const list = stageSorted(st); let cum = 0;
   const L = [`STAGELOGBOEK`, `${st.student} · ${st.opleiding}`, `Stageplaats: ${st.place}${st.mentor ? " · mentor: " + st.mentor : ""}`, ""];
-  list.forEach(e => { cum += e.minutes; L.push(`${fmtDate(e.date)}  ${e.from}–${e.to}${e.pause ? ` (−${e.pause} min)` : ""}  ${hm(e.minutes)}  (totaal ${hm(cum)})`); if (e.what) L.push(`   ${e.what}`); });
-  L.push("", `Totaal: ${hm(cum)} van ${st.goal || 130}u (${Math.round(cum / ((+st.goal || 130) * 60) * 100)}%)`);
+  list.forEach(e => { cum += e.minutes; L.push(`${fmtDate(e.date)}  ${e.from}–${e.to}${e.pause ? ` (−${e.pause} min)` : ""}  ${hm(e.minutes)}${isHome(e) ? "  [thuis]" : ""}  (totaal ${hm(cum)})`); if (e.what) L.push(`   ${e.what}`); });
+  const sp = stageSplit(list);
+  L.push("", `Totaal: ${hm(cum)} van ${st.goal || 130}u (${Math.round(cum / ((+st.goal || 130) * 60) * 100)}%)`, `Ter plaatse: ${hm(sp.site)} · Thuis: ${hm(sp.home)}`);
   return L.join("\n");
 }
 function stageCSV(st = stageData()){
   const list = stageSorted(st); let cum = 0; const q = v => `"${String(v).replace(/"/g, '""')}"`;
-  return ["Datum;Van;Tot;Pauze (min);Uren;Uren (decimaal);Cumulatief;Activiteiten"].concat(list.map(e => { cum += e.minutes; return [fmtDate(e.date), e.from, e.to, e.pause || 0, hm(e.minutes), hdec(e.minutes), hm(cum), q(e.what || "")].join(";"); })).join("\n");
+  return ["Datum;Plaats;Van;Tot;Pauze (min);Uren;Uren (decimaal);Cumulatief;Activiteiten"].concat(list.map(e => { cum += e.minutes; return [fmtDate(e.date), isHome(e) ? "Thuis" : "Stageplaats", e.from, e.to, e.pause || 0, hm(e.minutes), hdec(e.minutes), hm(cum), q(e.what || "")].join(";"); })).join("\n");
 }
 function stagePDF(st = stageData()){
   const list = stageSorted(st), { jsPDF } = window.jspdf, doc = new jsPDF({unit:"mm", format:"a4"});
@@ -2128,17 +2171,17 @@ function stagePDF(st = stageData()){
   pdfBox(doc, L, y, R - L, 18, PDFC.stage);
   doc.setFont("helvetica", "bold"); doc.setFontSize(16); ink(); doc.text(`${hm(tot)} van ${st.goal || 130}u`, L + 5, y + 11.5);
   doc.setDrawColor(207, 233, 230); doc.setLineWidth(2.2); doc.line(L + 70, y + 9.6, L + 70 + 40, y + 9.6); doc.setDrawColor(14, 124, 116); doc.line(L + 70, y + 9.6, L + 70 + 40 * Math.min(1, tot / goal), y + 9.6); doc.setLineWidth(0.2);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(10); mute(); doc.text(`${Math.min(100, Math.round(tot / goal * 100))}% · ${list.length} keer · nog ${hm(Math.max(0, goal - tot))}`, R - 5, y + 11.5, {align:"right"});
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); mute(); const spP = stageSplit(list); doc.text(`${Math.min(100, Math.round(tot / goal * 100))}% · nog ${hm(Math.max(0, goal - tot))}`, R - 5, y + 8.5, {align:"right"}); doc.setFontSize(8.5); doc.text(`ter plaatse ${hm(spP.site)} · thuis ${hm(spP.home)}`, R - 5, y + 13.5, {align:"right"});
   y += 28; head();
   doc.setFontSize(9.5);
   list.forEach((e, i) => {
     cum += e.minutes;
-    const lines = doc.splitTextToSize(e.what || "—", cols[4].w - 2), h = Math.max(e.pause ? 9.5 : 7, lines.length * 4.3 + 2.8);
+    const lines = doc.splitTextToSize(e.what || "—", cols[4].w - 2), h = Math.max(e.pause || isHome(e) ? 9.5 : 7, lines.length * 4.3 + 2.8);
     if (y + h > 272) { foot(); doc.addPage(); page++; y = 20; head(); doc.setFontSize(9.5); }
     if (i % 2) { doc.setFillColor(250, 250, 249); doc.rect(L, y - 4.3, R - L, h, "F"); }
     doc.setFont("helvetica", "normal"); ink();
     doc.text(fmtDate(e.date), L + 1, y); doc.text(`${e.from} – ${e.to}`, cols[1].x + 1, y);
-    if (e.pause) { doc.setFontSize(7.5); mute(); doc.text(`- ${e.pause} min pauze`, cols[1].x + 1, y + 3.8); doc.setFontSize(9.5); ink(); }
+    if (e.pause || isHome(e)) { doc.setFontSize(7.5); mute(); doc.text([isHome(e) ? "thuis" : "", e.pause ? `- ${e.pause} min pauze` : ""].filter(Boolean).join(" · "), cols[1].x + 1, y + 3.8); doc.setFontSize(9.5); ink(); }
     doc.setFont("helvetica", "bold"); doc.text(hm(e.minutes), cols[2].x + cols[2].w - 1, y, {align:"right"});
     doc.setFont("helvetica", "normal"); mute(); doc.text(hm(cum), cols[3].x + cols[3].w - 1, y, {align:"right"}); ink();
     doc.text(lines, cols[4].x + 1, y);
@@ -2146,7 +2189,7 @@ function stagePDF(st = stageData()){
   });
   if (y + 40 > 280) { foot(); doc.addPage(); page++; y = 24; }
   y += 2; doc.setDrawColor(47); doc.setLineWidth(0.5); doc.line(L, y - 4, R, y - 4); doc.setLineWidth(0.2);
-  doc.setFont("helvetica", "bold"); doc.setFontSize(11); ink(); doc.text("Totaal gepresteerde uren", L + 1, y + 1.5); doc.text(`${hm(tot)}  (${hdec(tot)} u)`, R - 1, y + 1.5, {align:"right"});
+  doc.setFont("helvetica", "bold"); doc.setFontSize(11); ink(); doc.text("Totaal gepresteerde uren", L + 1, y + 1.5); doc.text(`${hm(tot)}  (${hdec(tot)} u)`, R - 1, y + 1.5, {align:"right"}); { const sp = stageSplit(list); doc.setFont("helvetica", "normal"); doc.setFontSize(9); mute(); doc.text(`waarvan ter plaatse ${hm(sp.site)} en thuis ${hm(sp.home)}`, R - 1, y + 7, {align:"right"}); ink(); y += 4; }
   y += 20; doc.setFont("helvetica", "normal"); doc.setFontSize(9); mute();
   [["Handtekening student", L], ["Handtekening stagementor", L + 95]].forEach(([t, x]) => { doc.text(t, x, y); doc.setDrawColor(180); doc.line(x, y + 14, x + 75, y + 14); doc.text("Datum:", x, y + 20); });
   foot();
@@ -2237,6 +2280,7 @@ document.addEventListener("click", async e => {
     K.statements = K.statements.filter(s => s.id !== R.statementId); UI.kotReview = null; kotPersist(); render(); });
   if (a === "mark-paid") { const c = kotCalc().map[R.statementId]; if (!c || c.untilPaid <= 0) return; K.payments.push({id:uid(), date:todayISO(), amount:c.untilPaid, from:kotSet().recipient || "Mama", statementId:R.statementId}); kotPersist(); render(); return toast("Gemarkeerd als terugbetaald"); }
   if (a === "exp") return exportStatement(R.statementId, el.dataset.f, el.dataset.part);
+  if (a === "share-img") return shareBill(R.statementId);
 });
 document.addEventListener("change", e => {
   const el = e.target, d = el.dataset;
