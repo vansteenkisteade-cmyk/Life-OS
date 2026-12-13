@@ -1896,6 +1896,8 @@ function billSections(d, part){
 }
 const showGrand = s => s.b.groups.length > 1 || s.key === "kot";
 const hideHead = s => s.key === "extra" && s.b.groups.length === 1;
+/* totaal van alles (kot + extra) als er meer dan één rekeningblok is */
+const grandAll = secs => secs.length > 1 ? secs.reduce((a, s) => a + s.b.total, 0) : null;
 function billText(d, part){
   const blocks = billSections(d, part).map(s => {
     const L = [s.title, ""];
@@ -1904,6 +1906,8 @@ function billText(d, part){
     return L.join("\n").trim();
   });
   let txt = blocks.join("\n\n━━━━━━━━━━━━\n\n");
+  const all = grandAll(billSections(d, part));
+  if (all != null) txt += `\n\n━━━━━━━━━━━━\n\nTOTAAL ALLES: ${eur(all)}`;
   if (d.iban) txt += `\n\nRekeningnummer: ${d.iban}`;
   return txt;
 }
@@ -3274,6 +3278,7 @@ function buildPDF(d, part){
     });
     if (showGrand(s)) { need(20); pdfBox(doc, L, y - 2, R - L, 15, rgb); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...rgb); doc.text(s.totLabel.toUpperCase(), L + 5, y + 7.4); doc.setFontSize(17); doc.setTextColor(28, 27, 25); doc.text(pdfMoney(s.b.total), R - 5, y + 8, {align:"right"}); y += 20; }
   });
+  { const all = grandAll(billSections(d, part)); if (all != null) { need(24); y += 4; doc.setFillColor(28, 27, 25); doc.roundedRect(L, y - 2, R - L, 16, 3, 3, "F"); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(255, 255, 255); doc.text("TOTAAL ALLES", L + 5, y + 7.8); doc.setFontSize(17); doc.text(pdfMoney(all), R - 5, y + 8.6, {align:"right"}); y += 22; } }
   if (d.iban) { need(10); y += 2; doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(107, 103, 94); doc.text("Rekeningnummer: " + d.iban, L, y); }
   return doc.output("blob");
 }
@@ -3281,7 +3286,8 @@ function buildPNG(d, part){
   return new Promise(res => {
     const secs = billSections(d, part), W = 900, P = 56, lh = 50;
     const secH = s => 120 + s.b.groups.reduce((a, g) => a + (hideHead(s) ? 0 : 48) + g.lines.length * lh + 70, 0) + (showGrand(s) ? 120 : 0);
-    const H = P + secs.reduce((a, s, i) => a + secH(s) + (i ? 50 : 0), 0) + (d.iban ? 50 : 0) + P;
+    const ALL = grandAll(secs);
+    const H = P + secs.reduce((a, s, i) => a + secH(s) + (i ? 50 : 0), 0) + (ALL != null ? 140 : 0) + (d.iban ? 50 : 0) + P;
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
     const F = (w, sz, fam) => `${w} ${sz}px ${fam || "Inter"}, system-ui, -apple-system, sans-serif`;
     const right = (t, yy) => { x.textAlign = "right"; x.fillText(t, W - P, yy); x.textAlign = "left"; };
@@ -3302,6 +3308,8 @@ function buildPNG(d, part){
       if (showGrand(s)) { y += 30; rr(P, y, W - 2 * P, 92, 22); x.fillStyle = tint; x.fill(); x.lineWidth = 4; x.strokeStyle = col; x.stroke();
         x.fillStyle = col; x.font = F(700, 24); x.fillText(s.totLabel.toUpperCase(), P + 28, y + 56); x.fillStyle = "#1c1b19"; x.font = F(700, 44, '"Space Grotesk"'); x.textAlign = "right"; x.fillText(eur(s.b.total), W - P - 28, y + 62); x.textAlign = "left"; y += 92; }
     });
+    if (ALL != null) { y += 44; rr(P, y, W - 2 * P, 96, 22); x.fillStyle = "#1c1b19"; x.fill();
+      x.fillStyle = "#fff"; x.font = F(700, 24); x.fillText("TOTAAL ALLES", P + 28, y + 58); x.font = F(700, 46, '"Space Grotesk"'); x.textAlign = "right"; x.fillText(eur(ALL), W - P - 28, y + 64); x.textAlign = "left"; y += 96; }
     if (d.iban) { y += 50; x.font = F(400, 26); x.fillStyle = "#6b675e"; x.fillText("Rekeningnummer: " + d.iban, P, y); }
     c.toBlob(bl => res({blob: bl, url: c.toDataURL("image/png")}), "image/png");
   });
