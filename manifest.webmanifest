@@ -1,13 +1,13 @@
 {
   "name": "Life OS",
   "short_name": "Life OS",
-  "description": "Taken, financiën, kot-afrekeningen en voorschotten op één plek.",
+  "description": "Taken, geld, kot en stage op één plek.",
   "lang": "nl-BE",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#f2f4f1",
+  "theme_color": "#f2f4f1",
   "icons": [
     {
       "src": "icons/icon-192.png",
@@ -28,16 +28,20 @@
   ],
   "shortcuts": [
     {
-      "name": "Overzicht",
-      "url": "./#overzicht"
-    },
-    {
-      "name": "Kot",
-      "url": "./#kot"
+      "name": "Toevoegen",
+      "url": "./#toevoegen"
     },
     {
       "name": "Taken",
       "url": "./#taken"
+    },
+    {
+      "name": "Geld",
+      "url": "./#financien"
+    },
+    {
+      "name": "Kot",
+      "url": "./#kot"
     },
     {
       "name": "Stage",

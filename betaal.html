@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="nl-BE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f3b2c">
+<title>Betalen</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{color-scheme:light;--bg:#f2f4f1;--cd:#fff;--ink:#17201b;--mu:#5a645e;--so:#eceeeb;--pr:#0f4a35;--pi:#fff;--ln:#e3e6e2}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#000;--cd:#1b1d1c;--ink:#f3f5f3;--mu:#a4aca7;--so:#2a2d2b;--pr:#cbb8f7;--pi:#23153f;--ln:#303432}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+main{max-width:460px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.k{background:linear-gradient(165deg,#22634b,#0f3b2c 65%);color:#fff;border-radius:30px;padding:24px}
+.k p{margin:0;color:#b9d2c5}.k h1{margin:14px 0 2px;font-size:46px;line-height:1.05;letter-spacing:-.03em}
+.c{background:var(--cd);border-radius:22px;margin-top:14px;overflow:hidden}
+.c>div{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 18px;min-height:68px}.c>div+div{border-top:1px solid var(--ln)}
+.c span{flex:1;min-width:0;font-size:14px;color:var(--mu)}.c b{display:block;font-size:17px;color:var(--ink);overflow-wrap:anywhere}
+button{font:inherit;font-weight:600;font-size:15px;border:0;border-radius:99px;min-height:44px;padding:0 16px;background:var(--so);color:var(--ink);cursor:pointer;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+button:active{transform:scale(.97)}button.ok{background:var(--pr);color:var(--pi)}
+:focus-visible{outline:3px solid #9d82dc;outline-offset:2px}
+.q{background:#fff;color:#17201b;border-radius:22px;margin-top:14px;padding:18px;display:grid;justify-items:center;text-align:center;gap:6px}.q p{margin:0;font-size:15px;color:#5a645e;max-width:32ch}
+.n{font-size:15px;color:var(--mu);margin:16px 6px 0}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main id="m"></main>
+<script src="qr.js"></script>
+<script>
+"use strict";
+/* Alle gegevens staan achter het # in de link. Dat deel blijft in de browser en gaat niet naar een server. */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function ibanOK(v){
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(v)) return false;
+  let m = 0; for (const c of (v.slice(4) + v.slice(0, 4)).replace(/[A-Z]/g, c => c.charCodeAt(0) - 55)) m = (m * 10 + +c) % 97; return m === 1;
+}
+function qrSVG(m, px){
+  const n = m.size; let d = ""; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m.get(x, y)) d += `M${x} ${y}h1v1h-1z`;
+  return `<svg viewBox="-4 -4 ${n + 8} ${n + 8}" width="${px}" height="${px}" role="img" aria-label="QR-code om te betalen" shape-rendering="crispEdges"><path fill="#000" d="${d}"/></svg>`;
+}
+function toon(){
+  const q = new URLSearchParams(location.hash.slice(1)), p = {n:(q.get("n") || "").trim(), i:(q.get("i") || "").replace(/\s/g, "").toUpperCase(), b:+q.get("b"), m:(q.get("m") || "").trim()}, el = document.getElementById("m");
+  if (!p.n || !ibanOK(p.i) || !(p.b > 0)) { el.innerHTML = '<div class="k"><h1 style="font-size:30px">Deze link is niet volledig</h1><p>Vraag een nieuwe betaallink.</p></div>'; return; }
+  const bedrag = new Intl.NumberFormat("nl-BE", {style:"currency", currency:"EUR"}).format(p.b), kaal = p.b.toFixed(2).replace(".", ",");
+  document.title = "Betalen, " + bedrag;
+  const rij = (l, t, v) => `<div><span>${l}<b>${esc(t)}</b></span><button type="button" data-v="${esc(v)}">Kopieer</button></div>`;
+  el.innerHTML = `<div class="k"><p>${esc(p.m || "Betaling")}</p><h1>${bedrag}</h1><p>aan ${esc(p.n)}</p></div>
+    <div class="c">${rij("Rekeningnummer", p.i.replace(/(.{4})(?=.)/g, "$1 "), p.i)}${rij("Bedrag", bedrag, kaal)}${rij("Naam", p.n, p.n)}${p.m ? rij("Mededeling", p.m, p.m) : ""}</div>
+    ${window.qrMatrix ? `<div class="q">${qrSVG(qrMatrix(epcTekst(p)), 230)}<p>Scan met de bankapp, dan is alles al ingevuld.</p></div>` : ""}
+    <p class="n">Lees je dit op de telefoon waarmee je betaalt? Kopieer het rekeningnummer en het bedrag en plak ze in je bankapp.</p>`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-v]"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.v); }
+  catch(x) { const t = document.createElement("textarea"); t.value = b.dataset.v; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+  b.textContent = "Gekopieerd"; b.classList.add("ok"); setTimeout(() => { b.textContent = "Kopieer"; b.classList.remove("ok"); }, 1800);
+});
+addEventListener("hashchange", toon); toon();
+</script>
+</body>
+</html>

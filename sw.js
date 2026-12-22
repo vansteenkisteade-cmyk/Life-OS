@@ -1,6 +1,6 @@
 /* Life OS service worker: offline + meldingen */
-const VERSION = "lifeos-v3";
-const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
+const VERSION = "lifeos-v4";
+const SHELL = ["./", "./index.html", "./betaal.html", "./qr.js", "./config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 const CDN = [
   "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
@@ -24,13 +24,15 @@ self.addEventListener("fetch", e => {
   if (/googleapis\.com|firebaseio|identitytoolkit|securetoken/.test(url.host)) return;
   const sameOrigin = url.origin === self.location.origin;
   const isPage = req.mode === "navigate";
-  if (isPage || (sameOrigin && /\/(index\.html|config\.js)?$/.test(url.pathname))) {
+  if (isPage || (sameOrigin && /\/(index\.html|config\.js|qr\.js)?$/.test(url.pathname))) {
     // netwerk eerst (altijd de nieuwste versie), anders uit de cache (offline)
-    e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put(isPage ? "./index.html" : req, cp)); return r; })
-      .catch(() => caches.match(isPage ? "./index.html" : req).then(r => r || caches.match("./"))));
+    // elke pagina wordt onder haar eigen naam bewaard, zodat de betaalpagina de app nooit vervangt
+    const app = isPage && /\/(index\.html)?$/.test(url.pathname), key = app ? "./index.html" : isPage ? url.origin + url.pathname : req;
+    e.respondWith(fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(key, cp)); } return r; })
+      .catch(() => caches.match(key).then(r => r || caches.match("./index.html"))));
     return;
   }
-  if (sameOrigin || CDN.includes(req.url) || /fonts\.(googleapis|gstatic)\.com/.test(url.host)) {
+  if (sameOrigin || CDN.includes(req.url)) {
     // cache eerst, op de achtergrond verversen
     e.respondWith(caches.match(req).then(hit => {
       const net = fetch(req).then(r => { if (r && (r.ok || r.type === "opaque")) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(req, cp)); } return r; }).catch(() => hit);
@@ -44,7 +46,7 @@ self.addEventListener("push", e => {
   const title = d.title || "Life OS";
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag,
-    icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: {url: d.url || "./#snel"}
+    icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: {url: d.url || "./#overzicht"}
   }));
 });
 self.addEventListener("notificationclick", e => {

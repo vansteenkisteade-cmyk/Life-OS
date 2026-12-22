@@ -6,16 +6,16 @@
 const APP_URL = "https://vansteenkisteade-cmyk.github.io/Life-OS/";
 const KC = "lifeos.";              // sleutelhanger-prefix
 const TYPES = {
-  kot:       {label: "Kot",        symbol: "house.fill",              color: "#e0661b"},
-  uitgave:   {label: "Uitgave",    symbol: "cart.fill",        color: "#1f7a43"},
-  inkomst:   {label: "Inkomst",    symbol: "eurosign",   color: "#1f7a43"},
-  lijstje:   {label: "Lijstje",    symbol: "checklist",              color: "#d6336c"},
-  taak:      {label: "Taak",       symbol: "checkmark.circle.fill",  color: "#2f4a7a"},
-  voorschot: {label: "Voorschot",  symbol: "person.2.fill",          color: "#b98200"},
-  stage:     {label: "Stage",      symbol: "briefcase.fill",         color: "#0e7c74"},
-  stagetaken:{label: "Stage",      symbol: "briefcase.fill",         color: "#0e7c74"},
-  overzicht: {label: "Life OS",    symbol: "square.grid.2x2.fill",   color: "#1c1b19"},
-  rustig:    {label: "Life OS",    symbol: "square.grid.2x2.fill",   color: "#1c1b19"}
+  kot:       {label: "Kot",        symbol: "house.fill",              color: "#0f4a35"},
+  uitgave:   {label: "Uitgave",    symbol: "cart.fill",        color: "#0f4a35"},
+  inkomst:   {label: "Inkomst",    symbol: "eurosign",   color: "#0f4a35"},
+  lijstje:   {label: "Lijstje",    symbol: "checklist",              color: "#0f4a35"},
+  taak:      {label: "Taak",       symbol: "checkmark.circle.fill",  color: "#0f4a35"},
+  voorschot: {label: "Voorschot",  symbol: "person.2.fill",          color: "#0f4a35"},
+  stage:     {label: "Stage",      symbol: "briefcase.fill",         color: "#0f4a35"},
+  stagetaken:{label: "Stage",      symbol: "briefcase.fill",         color: "#0f4a35"},
+  overzicht: {label: "Life OS",    symbol: "square.grid.2x2.fill",   color: "#0f4a35"},
+  rustig:    {label: "Life OS",    symbol: "square.grid.2x2.fill",   color: "#0f4a35"}
 };
 
 /* ---------------- hulpfuncties ---------------- */
@@ -170,17 +170,22 @@ const dueLabel = d => { const t = today(); if (d === t) return "vandaag"; if (d 
 const WPARAM = String((typeof args !== "undefined" && args.widgetParameter) || "").trim().toLowerCase();
 const THEME = /\b(donker|dark|zwart)\b/.test(WPARAM) ? "dark" : /\b(licht|light|wit)\b/.test(WPARAM) ? "light" : "auto";
 const dyn = (l, d) => THEME === "light" ? l : THEME === "dark" ? d : Color.dynamic(l, d);
-const DARKP = {"#e0661b":"#f08a4b", "#1f7a43":"#4cc27a", "#d6336c":"#f06595", "#2f4a7a":"#86a8e8", "#b98200":"#e0b23a", "#0e7c74":"#3cc7b9", "#1c1b19":"#ecebe7"};
-const hexMix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v * t + B[i] * (1 - t)).toString(16).padStart(2, "0")).join(""); };
-const C = {bg: dyn(new Color("#ffffff"), new Color("#141413")), text: dyn(new Color("#1c1b19"), new Color("#ecebe7")), muted: dyn(new Color("#6b6a66"), new Color("#a5a49e")), line: dyn(new Color("#ece9e2"), new Color("#ffffff", 0.12)), white: new Color("#ffffff")};
+const DARKP = {"#0f4a35":"#cbb8f7"};
+// BOS = de groene hoofdwidgets (overzicht en rustig); de andere zijn wit of donkergrijs, zoals de kaarten in de app
+let BOS = false;
+const C = {
+  get bg() { return BOS ? new Color("#0f3b2c") : dyn(new Color("#ffffff"), new Color("#1b1d1c")); },
+  get text() { return BOS ? new Color("#ffffff") : dyn(new Color("#17201b"), new Color("#f3f5f3")); },
+  get muted() { return BOS ? new Color("#b9d2c5") : dyn(new Color("#5a645e"), new Color("#a4aca7")); },
+  get line() { return BOS ? new Color("#ffffff", 0.16) : dyn(new Color("#e3e6e2"), new Color("#ffffff", 0.12)); },
+  get soft() { return BOS ? new Color("#ffffff", 0.14) : dyn(new Color("#eceeeb"), new Color("#2f3331")); },
+  get red() { return BOS ? new Color("#ffc3bb") : dyn(new Color("#b3251b"), new Color("#ff9d90")); },
+  get white() { return new Color("#ffffff"); }
+};
 const hexOf = type => (TYPES[type] || TYPES.overzicht).color;
-const tint = type => { const h = hexOf(type); return dyn(new Color(h), new Color(DARKP[h] || h)); };
-const soft = (type, a) => { const h = hexOf(type); return dyn(new Color(h, a), new Color(DARKP[h] || h, a + 0.04)); };
-// kaartachtergrond: een vleugje categoriekleur, zoals de omrande kaarten in de app
-const wash = (type, a = 0.07) => { const h = hexOf(type); return dyn(new Color(hexMix(h, "#ffffff", a)), new Color(hexMix(DARKP[h] || h, "#141413", a + 0.05))); };
-const onTint = type => hexOf(type) === "#1c1b19" ? C.bg : dyn(C.white, new Color("#141413"));   // tekst op een volle kleurknop
-const RED = dyn(new Color("#c92a2a"), new Color("#ff6b6b"));
-const SURF = dyn(new Color("#f6f4ef"), new Color("#22221f"));
+const tint = type => { const h = hexOf(type); return BOS ? new Color("#cbb8f7") : dyn(new Color(h), new Color(DARKP[h] || h)); };
+const soft = (type, a) => { const h = hexOf(type); return BOS ? C.soft : dyn(new Color(h, a), new Color(DARKP[h] || h, a + 0.04)); };
+const onTint = () => BOS ? new Color("#23153f") : dyn(C.white, new Color("#23153f"));   // tekst op een volle kleurknop
 const runUrl = type => `scriptable:///run/${encodeURIComponent(Script.name())}?type=${type}`;
 function sym(st, name, size, color) { const i = st.addImage(SFSymbol.named(name).image); i.imageSize = new Size(size, size); i.tintColor = color; return i; }
 function txt(st, s, size, color, weight) {
@@ -188,12 +193,14 @@ function txt(st, s, size, color, weight) {
   t.font = weight === 8 ? Font.heavySystemFont(size) : weight === 7 ? Font.boldSystemFont(size) : weight === 6 ? Font.semiboldSystemFont(size) : weight === 5 ? Font.mediumSystemFont(size) : Font.systemFont(size);
   t.textColor = color || C.text; t.lineLimit = 1; t.minimumScaleFactor = 0.7; return t;
 }
-// het nieuwe logo: een L uit vier categorieblokjes + roze punt
+// het logo: een L met een lila punt; buiten de groene widgets op een groen tegeltje
 function logoImage(px) {
   const dc = new DrawContext(); dc.size = new Size(px, px); dc.opaque = false; dc.respectScreenScale = true;
-  const u = px / 24, cell = (x, y, c) => { const p = new Path(); p.addRoundedRect(new Rect(x * u, y * u, 6 * u, 6 * u), 1.8 * u, 1.8 * u); dc.addPath(p); dc.setFillColor(new Color(c)); dc.fillPath(); };
-  cell(3, 2, "#2f4a7a"); cell(3, 9, "#0e7c74"); cell(3, 16, "#e0661b"); cell(10, 16, "#1f7a43");
-  dc.setFillColor(new Color("#d6336c")); dc.fillEllipse(new Rect(17.9 * u, 18.4 * u, 3.2 * u, 3.2 * u));
+  const u = px / 100, k = BOS ? 1 : 0.72, o = BOS ? 0 : 14, rr = (x, y, w, h, q, c) => { const p = new Path(); p.addRoundedRect(new Rect(x * u, y * u, w * u, h * u), q * u, q * u); dc.addPath(p); dc.setFillColor(new Color(c)); dc.fillPath(); };
+  if (!BOS) rr(0, 0, 100, 100, 24, "#0f4a35");
+  const deel = (x, y, w, h, q) => rr(o + x * k, o + y * k, w * k, h * k, q * k, "#ffffff");
+  deel(14, 10, 17, 80, 8.5); deel(14, 73, 72, 17, 8.5);
+  dc.setFillColor(new Color("#cbb8f7")); dc.fillEllipse(new Rect((o + 44 * k) * u, (o + 24 * k) * u, 32 * k * u, 32 * k * u));
   return dc.getImage();
 }
 function brand(st, size = 18) { const i = st.addImage(logoImage(size)); i.imageSize = new Size(size, size); return i; }
@@ -212,9 +219,9 @@ function iconTile(st, type, s = 26, symbol) {
 function cap(st, title, color) { return txt(st, title, 10, color, 7); }
 // volle kleurknop, net als de primaire knoppen in de app
 function pillButton(w, type, label, url, opts = {}) {
-  const b = w.addStack(); b.url = url || runUrl(type); b.backgroundColor = tint(type); b.cornerRadius = opts.r || 12;
+  const b = w.addStack(); b.url = url || runUrl(type); b.backgroundColor = C.soft; b.cornerRadius = opts.r || 14;
   b.setPadding(opts.py || 7, 8, opts.py || 7, 8); b.centerAlignContent();
-  b.addSpacer(); sym(b, "plus", opts.fs ? opts.fs - 1 : 10, onTint(type)); b.addSpacer(4); txt(b, label, opts.fs || 12, onTint(type), 7); b.addSpacer();
+  b.addSpacer(); sym(b, "plus", opts.fs ? opts.fs - 1 : 10, C.text); b.addSpacer(4); txt(b, label, opts.fs || 12, C.text, 7); b.addSpacer();
   return b;
 }
 async function buildWidget(type) {
@@ -234,9 +241,9 @@ async function buildWidget(type) {
 
 /* kleine widget: één categorie, één cijfer, één knop, in de kleur van die categorie */
 function smallWidget(w, type, S) {
-  w.setPadding(14, 14, 12, 14); w.backgroundColor = wash(type);
+  w.setPadding(14, 14, 12, 14); w.backgroundColor = C.bg;
   const top = w.addStack(); top.centerAlignContent();
-  iconTile(top, type, 28); top.addSpacer(8); txt(top, TYPES[type].label, 13, tint(type), 7);
+  iconTile(top, type, 28); top.addSpacer(8); txt(top, TYPES[type].label, 14, C.text, 7);
   w.addSpacer();
   if (!S) { txt(w, "Geen verbinding", 12, C.muted); }
   else if (type === "lijstje") {
@@ -247,7 +254,7 @@ function smallWidget(w, type, S) {
     if (x) { const t = w.addText(x.title); t.font = Font.boldSystemFont(15); t.textColor = C.text; t.lineLimit = 2; t.minimumScaleFactor = 0.8; w.addSpacer(5);
       duePill(w, x.deadline, x.time); }
     else txt(w, "Geen deadlines", 15, C.text, 8);
-    if (S.late) { w.addSpacer(3); txt(w, `${S.late} te laat`, 10, RED, 7); }
+    if (S.late) { w.addSpacer(3); txt(w, `${S.late} te laat`, 10, C.red, 7); }
   } else {
     const val = type === "kot" ? eur(S.kot) : type === "uitgave" ? eur(S.out) : type === "inkomst" ? eur(S.in) : (S.get ? "+" + eur(S.get) : S.owe ? "-" + eur(S.owe) : eur(0));
     const sub = type === "kot" ? "terug van mama" : type === "uitgave" ? "uitgegeven deze maand" : type === "inkomst" ? "verdiend deze maand" : (S.get && S.owe ? `jij moet ${eur(S.owe)}` : S.owe ? "jij moet nog" : "te krijgen");
@@ -259,8 +266,8 @@ function smallWidget(w, type, S) {
 function duePill(st, d, time) {
   const soon = d <= addDays(today(), 1);
   const r = st.addStack(); const pill = r.addStack(); pill.setPadding(2, 7, 2, 7); pill.cornerRadius = 7;
-  pill.backgroundColor = soon ? dyn(new Color("#c92a2a", 0.12), new Color("#ff6b6b", 0.18)) : soft("taak", 0.12);
-  txt(pill, dueLabel(d) + (time ? " · " + time : ""), 10, soon ? RED : tint("taak"), 7);
+  pill.backgroundColor = soon ? BOS ? C.soft : dyn(new Color("#b3251b", 0.12), new Color("#ff9d90", 0.18)) : soft("taak", 0.12);
+  txt(pill, dueLabel(d) + (time ? " · " + time : ""), 10, soon ? C.red : tint("taak"), 7);
   return r;
 }
 
@@ -272,10 +279,10 @@ function progressBar(st, width, pct, h = 7) {
 }
 function stageWidget(w, S, fam) {
   const medium = fam !== "small";
-  w.setPadding(14, medium ? 16 : 14, 12, medium ? 16 : 14); w.backgroundColor = wash("stage");
+  w.setPadding(14, medium ? 16 : 14, 12, medium ? 16 : 14); w.backgroundColor = C.bg;
   w.url = runUrl("stage");
   const top = w.addStack(); top.centerAlignContent();
-  iconTile(top, "stage", 28); top.addSpacer(8); txt(top, "Stage", 13, tint("stage"), 7);
+  iconTile(top, "stage", 28); top.addSpacer(8); txt(top, "Stage", 14, C.text, 7);
   if (!S) { w.addSpacer(); txt(w, "Geen verbinding", 12, C.muted); w.addSpacer(); return; }
   const G = S.stage;
   if (medium) { top.addSpacer(); if (G.place) txt(top, G.place, 10, C.muted, 5); }
@@ -294,7 +301,7 @@ function stageWidget(w, S, fam) {
     body.addSpacer(14);
     const right = body.addStack(); right.layoutVertically();
     cap(right, G.tasks.length ? "Te doen voor stage" : "Laatste keer", tint("stage")); right.addSpacer(5);
-    if (G.tasks.length) G.tasks.slice(0, 2).forEach(t => { const r = right.addStack(); r.centerAlignContent(); sym(r, "circle", 11, tint("stage")); r.addSpacer(6); txt(r, t.title, 12, C.text, 5); if (t.deadline) { r.addSpacer(4); txt(r, dueLabel(t.deadline), 9, t.deadline <= addDays(today(), 1) ? RED : C.muted, 7); } right.addSpacer(4); });
+    if (G.tasks.length) G.tasks.slice(0, 2).forEach(t => { const r = right.addStack(); r.centerAlignContent(); sym(r, "circle", 11, tint("stage")); r.addSpacer(6); txt(r, t.title, 12, C.text, 5); if (t.deadline) { r.addSpacer(4); txt(r, dueLabel(t.deadline), 9, t.deadline <= addDays(today(), 1) ? C.red : C.muted, 7); } right.addSpacer(4); });
     else if (G.last) { txt(right, `${G.last.date.slice(8, 10)}/${G.last.date.slice(5, 7)} · ${hm(G.last.minutes)}`, 12, C.text, 7); const t = right.addText(G.last.what || ""); t.font = Font.systemFont(11); t.textColor = C.muted; t.lineLimit = 2; }
     else txt(right, "Nog geen uren", 12, C.muted);
     right.addSpacer();
@@ -306,10 +313,10 @@ function stageWidget(w, S, fam) {
 /* stage-widget met stagetaken i.p.v. uren */
 function stageTasksWidget(w, S, fam) {
   const medium = fam !== "small";
-  w.setPadding(14, medium ? 16 : 14, 12, medium ? 16 : 14); w.backgroundColor = wash("stage");
+  w.setPadding(14, medium ? 16 : 14, 12, medium ? 16 : 14); w.backgroundColor = C.bg;
   w.url = runUrl("stage");
   const top = w.addStack(); top.centerAlignContent();
-  iconTile(top, "stage", 28, "checklist"); top.addSpacer(8); txt(top, medium ? "Te doen voor stage" : "Stagetaken", 13, tint("stage"), 7);
+  iconTile(top, "stage", 28, "checklist"); top.addSpacer(8); txt(top, medium ? "Te doen voor stage" : "Stagetaken", 14, C.text, 7);
   if (!S) { w.addSpacer(); txt(w, "Geen verbinding", 12, C.muted); w.addSpacer(); return; }
   const G = S.stage, n = 3;
   if (G.tasks.length) { top.addSpacer(); const c = top.addStack(); c.setPadding(1, 7, 1, 7); c.cornerRadius = 8; c.backgroundColor = soft("stage", 0.14); txt(c, String(G.tasks.length), 11, tint("stage"), 7); }
@@ -318,7 +325,7 @@ function stageTasksWidget(w, S, fam) {
     G.tasks.slice(0, n).forEach(t => {
       const r = w.addStack(); r.centerAlignContent();
       const soon0 = t.deadline && t.deadline <= addDays(today(), 1);
-      sym(r, soon0 ? "exclamationmark.circle.fill" : "circle", 11, soon0 ? RED : tint("stage")); r.addSpacer(6);
+      sym(r, soon0 ? "exclamationmark.circle.fill" : "circle", 11, soon0 ? C.red : tint("stage")); r.addSpacer(6);
       const tt = r.addText(t.title); tt.font = Font.mediumSystemFont(medium ? 13 : 12); tt.textColor = C.text; tt.lineLimit = 1; tt.minimumScaleFactor = 0.8;
       if (t.deadline && medium) { r.addSpacer(4); duePill(r, t.deadline); }
       w.addSpacer(medium ? 4 : 5);
@@ -359,9 +366,7 @@ function buttons(w, types, tall) {
 }
 async function bigWidget(w, S, fam) {
   const large = fam === "large";
-  w.url = APP_URL;
-  // donker: geen puur zwart maar een diep nachtblauw, net als de getinte kleine widgets
-  w.backgroundColor = dyn(new Color("#ffffff"), new Color(hexMix("#86a8e8", "#141413", 0.17)));
+  w.url = APP_URL; BOS = true; w.backgroundColor = C.bg;
   w.setPadding(large ? 16 : 12, large ? 16 : 14, large ? 16 : 11, large ? 16 : 14);
   const d = new Date(), h = d.getHours();
   const top = w.addStack(); top.centerAlignContent();
@@ -386,7 +391,7 @@ async function bigWidget(w, S, fam) {
   if (large) {
     left.addSpacer(); 
     const dl = left.addStack(); dl.layoutVertically();
-    const dh = dl.addStack(); dh.centerAlignContent(); cap(dh, "Eerste deadline", tint("taak")); if (S.late) { dh.addSpacer(5); txt(dh, `${S.late} te laat`, 10, RED, 7); }
+    const dh = dl.addStack(); dh.centerAlignContent(); cap(dh, "Eerste deadline", tint("taak")); if (S.late) { dh.addSpacer(5); txt(dh, `${S.late} te laat`, 10, C.red, 7); }
     dl.addSpacer(4);
     if (S.next.length) { const x = S.next[0]; txt(dl, x.title, 13, C.text, 6); dl.addSpacer(3); duePill(dl, x.deadline, x.time); }
     else txt(dl, "Geen deadlines", 12, C.muted, 5);
@@ -408,8 +413,7 @@ async function bigWidget(w, S, fam) {
 /* rustige grote widget: je dag centraal, cijfers als één rustige regel, weinig knoppen */
 function calmWidget(w, S, fam) {
   const large = fam !== "medium";
-  w.url = APP_URL;
-  w.backgroundColor = dyn(new Color("#ffffff"), new Color(hexMix("#86a8e8", "#141413", 0.17)));
+  w.url = APP_URL; BOS = true; w.backgroundColor = C.bg;
   w.setPadding(large ? 20 : 14, 20, large ? 18 : 12, 20);
   const d = new Date(), h = d.getHours();
   const top = w.addStack(); top.centerAlignContent();
@@ -433,8 +437,8 @@ function calmWidget(w, S, fam) {
     if (S.next.length) {
       const x = S.next[0], soon = x.deadline <= addDays(today(), 1);
       const r = w.addStack(); r.centerAlignContent();
-      const dot = r.addStack(); dot.size = new Size(6, 6); dot.cornerRadius = 3; dot.backgroundColor = soon ? RED : tint("taak"); r.addSpacer(7);
-      txt(r, x.title, 13, C.text, 6); r.addSpacer(6); txt(r, dueLabel(x.deadline), 12, soon ? RED : C.muted, 6);
+      const dot = r.addStack(); dot.size = new Size(6, 6); dot.cornerRadius = 3; dot.backgroundColor = soon ? C.red : tint("taak"); r.addSpacer(7);
+      txt(r, x.title, 13, C.text, 6); r.addSpacer(6); txt(r, dueLabel(x.deadline), 12, soon ? C.red : C.muted, 6);
       w.addSpacer(10);
     }
     // dunne lijn + drie rustige cijfers
@@ -523,19 +527,18 @@ async function saveOthers(d, settings) {
 function formHTML(type, ctx) {
   const T = TYPES[type];
   return `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
-:root{--bg:#ffffff;--surface:#fff;--s2:#f6f4ef;--border:#ece9e2;--text:#1c1b19;--t2:#6b6a66;--t3:#9b9a96;--accent:${T.color};--on:#fff;--ok:#1f7a43;--okbg:#e4f2e9;--warn:#c92a2a;--ease:cubic-bezier(0.23,1,0.32,1)}
-@media (prefers-color-scheme:dark){:root{--bg:#141413;--surface:#1c1c1a;--s2:#22221f;--border:#2e2e2b;--text:#ecebe7;--t2:#b3b2ab;--t3:#85847e;--accent:${DARKP[T.color] || T.color};--on:#141413;--okbg:#18301f;--ok:#4cc27a;--warn:#ff6b6b}}
+:root{--bg:#f2f4f1;--surface:#fff;--s2:#e6e9e5;--border:#dde1dc;--text:#17201b;--t2:#5a645e;--t3:#6a736d;--accent:${T.color};--on:#fff;--ok:#17703f;--okbg:#dff0e6;--warn:#b3251b;--ease:cubic-bezier(0.23,1,0.32,1)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--surface:#1b1d1c;--s2:#2a2d2b;--border:#343836;--text:#f3f5f3;--t2:#b4bbb6;--t3:#959d98;--accent:${DARKP[T.color] || T.color};--on:#23153f;--okbg:#18351f;--ok:#7ed3a3;--warn:#ff9d90}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 Inter,-apple-system,system-ui,sans-serif;padding:64px 18px calc(110px + env(safe-area-inset-bottom))}
-h1{font-family:"Space Grotesk",-apple-system,system-ui,sans-serif;font-size:30px;font-weight:700;margin:4px 0 2px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
-h1 i{width:14px;height:14px;border-radius:5px;background:var(--accent);display:inline-block}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:64px 18px calc(110px + env(safe-area-inset-bottom))}
+h1{font-family:-apple-system,system-ui,sans-serif;font-size:30px;font-weight:700;margin:4px 0 2px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+h1 i{width:14px;height:14px;border-radius:50%;background:#9d82dc;display:inline-block}
 .sub{color:var(--t2);font-size:14px;margin-bottom:18px}
 label.l{display:block;font-size:13px;font-weight:600;color:var(--t2);margin:16px 0 6px}
-.amount{width:100%;border:0;border-bottom:2px solid var(--border);background:none;font-family:"Space Grotesk",-apple-system,system-ui,sans-serif;font-size:44px;font-weight:700;transition:border-color 150ms ease;letter-spacing:-.02em;color:var(--text);padding:6px 0;font-variant-numeric:tabular-nums}
+.amount{width:100%;border:0;border-bottom:2px solid var(--border);background:none;font-family:-apple-system,system-ui,sans-serif;font-size:44px;font-weight:700;transition:border-color 150ms ease;letter-spacing:-.02em;color:var(--text);padding:6px 0;font-variant-numeric:tabular-nums}
 .amount:focus{outline:none;border-color:var(--accent)}
-input.t,select.t{width:100%;min-height:48px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;padding:12px 14px;font-size:17px;transition:border-color 150ms ease,box-shadow 150ms ease}
+input.t,select.t{width:100%;min-height:48px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:16px;padding:12px 14px;font-size:17px;transition:border-color 150ms ease,box-shadow 150ms ease}
 input.t:focus,select.t:focus,textarea.t:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:9px 15px;font-size:15px;font-weight:500;transition:transform 160ms var(--ease),background-color 150ms ease,border-color 150ms ease,color 150ms ease}
@@ -552,7 +555,7 @@ input.t:focus,select.t:focus,textarea.t:focus{outline:none;border-color:var(--ac
 .check input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.chip,.card,.btn{transition:none}.chip:active,.btn:active,.card:active{transform:none}}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
-.btn{width:100%;border:0;border-radius:16px;padding:16px;font-size:18px;font-weight:700;background:var(--accent);color:var(--on);transition:transform 160ms var(--ease),opacity 150ms ease}
+.btn{width:100%;border:0;border-radius:99px;padding:16px;font-size:18px;font-weight:700;background:var(--accent);color:var(--on);transition:transform 160ms var(--ease),opacity 150ms ease}
 .btn:disabled{opacity:.35}
 .err{color:var(--warn);font-size:14px;min-height:20px;margin-top:10px}
 .done{display:none;text-align:center;padding:40px 10px}
@@ -735,7 +738,7 @@ async function runAdd(type) {
   const order = (names, recent) => [...(recent || []).filter(n => names.includes(n)), ...names.filter(n => !(recent || []).includes(n))];
   const pc = {}; others.forEach(i => pc[i.person] = (pc[i.person] || 0) + 1);
   const ctx = {today: t, yesterday: addDays(t, -1), dayBefore: addDays(t, -2), tomorrow: addDays(t, 1), dayAfter: addDays(t, 2), nextWeek: addDays(t, 7),
-    recipient: (settings.kot && settings.kot.recipient) || "mama", othersColor: (TYPES.voorschot || {}).color || "", persons: Object.keys(pc).sort((a, b) => pc[b] - pc[a]), expenseCats: exp, ownCat: exp.includes("Vrije tijd") ? "Vrije tijd" : exp[0]};
+    recipient: (settings.kot && settings.kot.recipient) || "mama", othersColor: "", persons: Object.keys(pc).sort((a, b) => pc[b] - pc[a]), expenseCats: exp, ownCat: exp.includes("Vrije tijd") ? "Vrije tijd" : exp[0]};
   if (type === "stage") { let st = {}; try { st = (await getDoc("stage")).data || {}; } catch (e) {} const es = (st.entries || []).slice().sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from)), last = es[es.length - 1];
     ctx.lastFrom = last ? last.from : "09:00"; ctx.lastTo = last ? last.to : "17:00"; ctx.place = st.place || ""; ctx.goal = +st.goal || 130; ctx.stageTot = hm(es.reduce((a, e) => a + (e.minutes || 0), 0)); }
   if (type === "kot") { ctx.cats = (settings.kot && settings.kot.cats) || ["Eten", "Drank", "Extra"]; ctx.defaultCat = ctx.cats[0]; }
@@ -748,7 +751,7 @@ async function runAdd(type) {
   for (let i = 0; i < 3 && !ready && !closed; i++) {
     try { await wv.loadHTML(html, "https://lifeos.local/"); await new Promise(r => Timer.schedule(150, false, r)); ready = await wv.evaluateJavaScript("typeof LO === 'object' && !!document.querySelector('#fields').children.length", false); } catch (e) { ready = false; }
   }
-  if (!ready && !closed) { await wv.loadHTML(`<meta name="viewport" content="width=device-width"><body style="font:17px -apple-system;padding:24px;background:#141413;color:#eee"><h2>Formulier laadt niet</h2><p>Sluit dit venster en tik opnieuw op de widget. Lukt het nog steeds niet, stuur dan een screenshot.</p></body>`); await shown; return; }
+  if (!ready && !closed) { await wv.loadHTML(`<meta name="viewport" content="width=device-width"><body style="font:17px -apple-system;padding:24px;background:#0f3b2c;color:#fff"><h2>Formulier laadt niet</h2><p>Sluit dit venster en tik opnieuw op de widget. Lukt het nog steeds niet, stuur dan een screenshot.</p></body>`); await shown; return; }
   while (!closed) {
     const res = await Promise.race([wv.evaluateJavaScript("LO.wait(completion)", true), shown.then(() => null)]);
     if (!res || closed) break;
@@ -779,7 +782,7 @@ async function menu() {
   const i = await choose("Life OS", opts, kcGet("refresh") ? "Wat wil je toevoegen?" : "Nog niet gekoppeld.");
   if (i === null) return;
   if (i < keys.length) return runAdd(keys[i]);
-  if (i === keys.length) return Safari.open(APP_URL + "#snel");
+  if (i === keys.length) return Safari.open(APP_URL + "#toevoegen");
   await setup();
 }
 
