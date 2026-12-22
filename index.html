@@ -467,6 +467,23 @@ details.more{background:none}.dc{overflow:hidden}details.more .formgrid{margin-t
 .qk{align-items:center}
 
 #navknoppen{display:contents}
+/* bank: inbox met betalingen van Fintro */
+.bk{margin-bottom:12px;overflow:hidden}
+.bk .bk-av{background:var(--so);color:var(--ink);font-size:16px}
+.bk-tip{display:flex;align-items:center;gap:12px;margin:0 14px 4px;padding:12px 12px 12px 14px;border-radius:var(--rb);background:var(--wa)}
+.bk-tip span{flex:1;min-width:0;display:grid;gap:2px}.bk-tip small{color:var(--mu);font-size:13.5px}.bk-tip .b{flex:none}
+.bk-l{padding:6px 14px 14px}.bk-l>p{margin:6px 2px 8px;color:var(--mu);font-size:14px}
+.bk-l .ch{min-height:38px;padding:0 14px;font-size:14.5px}
+details.bk-l{padding:2px 14px 8px}details.bk-l[open]{padding-bottom:14px}
+.bk-l summary{list-style:none;cursor:pointer;color:var(--lk);font-weight:600;font-size:14.5px;padding:8px 2px;min-height:30px}.bk-l summary::-webkit-details-marker{display:none}
+.bk-st{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:4px}
+.bk-st .mn{flex:1;min-width:0;display:grid;gap:2px}.bk-st small{color:var(--mu);font-size:13.5px}
+.bk-in{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;margin:0 0 14px;border:0;color:inherit;font:inherit;cursor:pointer}
+.bk-in .mn{flex:1;min-width:0;display:grid;gap:2px}.bk-in small{color:var(--mu);font-size:13.5px}
+.bdg,.nb{background:var(--bad);color:#fff;border-radius:99px;font-size:12.5px;font-weight:700;min-width:22px;height:22px;display:inline-grid;place-items:center;padding:0 6px;font-style:normal;line-height:1}
+#navknoppen button{position:relative}#navknoppen .nb{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;font-size:11px;padding:0 5px}
+.bk-sp{display:flex;gap:8px;margin-bottom:8px}.bk-sp select{flex:1;min-width:0}.bk-sp input{width:104px;text-align:right}
+.bk-kr{padding-inline:0}
 </style>
 </head>
 <body class="app">
@@ -569,6 +586,8 @@ function docBody(name){
   if (name === "others") return clean(othersData());
   if (name === "day") return clean(dayData());
   if (name === "stage") return clean(stageData());
+  if (name === "bankstatus") return clean({s: bankSt()});
+  if (name === "bankset") return clean(bankSet());
   if (name.startsWith("tx-")) { const m = name.slice(3); return clean({items: S.tx.filter(t => monthKey(t.date) === m)}); }
 }
 function persist(names){
@@ -633,6 +652,10 @@ async function initStore(){
       if (docs.others && !busy("others")) S.others = clean(docs.others);
       if (docs.day && !busy("day")) S.day = clean(docs.day);
       if (docs.stage && !busy("stage")) S.stage = clean(docs.stage);
+      if (docs.bankin) S.bankin = clean(docs.bankin);
+      if (docs.bank) S.bank = clean(docs.bank);
+      if (docs.bankstatus && !busy("bankstatus")) S.bankstatus = clean(docs.bankstatus);
+      if (docs.bankset && !busy("bankset")) S.bankset = clean(docs.bankset);
       const txDocs = Object.keys(docs).filter(k => k.startsWith("tx-"));
       const busyMonths = new Set(Object.keys(writeQ).filter(busy));
       const keep = S.tx.filter(t => busyMonths.has("tx-" + monthKey(t.date)));
@@ -641,6 +664,7 @@ async function initStore(){
       S.tx = keep.concat(fromServer);
       if (S.settings) { S.ready = true; try { localStorage.setItem(LS_KEY, JSON.stringify({uid:user.uid, settings:S.settings, tasks:S.tasks, tx:S.tx, kot:S.kot, others:S.others, day:S.day, stage:S.stage})); } catch(e) {} }
       if (snap.docChanges().length || !snap.metadata.hasPendingWrites) render(true); else renderStore();
+      bankNaSnap();
     }, err => toast("Verbinding met je data mislukte: " + (err && err.code || "") + ". Herlaad de app."));
   });
 }
@@ -762,7 +786,7 @@ const catDomain = (kind, name) => (allCats(kind).find(c => c.name === name) || {
 /* ============ icons ============ */
 
 
-const ROUTES = ["overzicht","taken","financien","kot","stage","analyse","instellingen","groteanalyse"];
+const ROUTES = ["overzicht","taken","financien","kot","stage","analyse","instellingen","groteanalyse","inbox"];
 
 /* ============ render root ============ */
 
@@ -2141,7 +2165,7 @@ const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.
 const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const b64ToU8 = b => { const p = "=".repeat((4 - b.length % 4) % 4); const s = atob((b + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...s].map(c => c.charCodeAt(0))); };
 const pushDocId = sub => { let h = 0; const s = sub.endpoint; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return "sub-" + h.toString(36); };
-const NOTIFY_DEFAULT = () => ({reminders:true, daily:true, dailyTime:"08:00", dayBefore:true, dayBeforeTime:"19:00", kot:true, kotTime:"18:00"});
+const NOTIFY_DEFAULT = () => ({reminders:true, daily:true, dailyTime:"08:00", dayBefore:true, dayBeforeTime:"19:00", kot:true, kotTime:"18:00", bank:true});
 const notifySet = () => { if (!S.settings.notify) S.settings.notify = NOTIFY_DEFAULT(); const d = NOTIFY_DEFAULT(); for (const k in d) if (S.settings.notify[k] === undefined) S.settings.notify[k] = d[k]; return S.settings.notify; };
 let PUSH_STATE = "onbekend";
 async function refreshPushState(){
@@ -2435,19 +2459,19 @@ const voornaam = () => volleNaam().trim().split(/\s+/)[0] || "Ade";
 
 /* ---------- raamwerk ---------- */
 const NAVI = [["overzicht","dag","Vandaag"],["taken","taken","Taken"],["","plus","Toevoegen"],["financien","geld","Geld"],["stage","stage","Stage"]];
-const navSleutel = v => ({analyse:"financien", kot:"financien", instellingen:"overzicht", groteanalyse:"overzicht"}[v] || v);
+const navSleutel = v => ({analyse:"financien", kot:"financien", inbox:"financien", instellingen:"overzicht", groteanalyse:"overzicht"}[v] || v);
 let laatsteHTML = "";
 function render(soft){
   const main = $("#main"), nav = $("#nav"), vrij = backend === "auth" || !S.ready;
   const voor = soft ? null : BEWEEG.snap();
   document.body.classList.toggle("vrij", vrij); nav.hidden = vrij;
-  $("#navknoppen").innerHTML = NAVI.map(([k, i, l]) => k ? `<button type="button" data-nav="${k}" ${navSleutel(UI.view) === k ? 'aria-current="page"' : ""}>${ico(i, 24)}<span>${l}</span></button>` : `<button type="button" class="pl" data-plus aria-label="Toevoegen">${ico("plus", 26)}<span>Toevoegen</span></button>`).join("");
+  $("#navknoppen").innerHTML = NAVI.map(([k, i, l]) => k ? `<button type="button" data-nav="${k}" ${navSleutel(UI.view) === k ? 'aria-current="page"' : ""}>${ico(i, 24)}<span>${l}</span>${k === "financien" && S.ready && bkNieuw().length ? `<i class="nb" aria-label="${bkNieuw().length} nieuwe betalingen">${bkNieuw().length}</i>` : ""}</button>` : `<button type="button" class="pl" data-plus aria-label="Toevoegen">${ico("plus", 26)}<span>Toevoegen</span></button>`).join("");
   let html;
   if (backend === "auth") html = vLogin();
   else if (!S.ready) html = backend === "loading" || (backend === "cloud" && !firstServerSnap) ? '<div aria-busy="true" aria-label="Laden"><div class="skel" style="height:40px;width:200px;margin-bottom:20px"></div><div class="skel" style="height:300px;margin-bottom:16px"></div><div class="skel" style="height:130px"></div></div>' : vWelkom();
   else {
     kotSet(); kotData();
-    html = ({overzicht:vVandaag, taken:vTaken, financien:vGeld, kot:vKot, stage:vStage, analyse:vAnalyse, instellingen:vInstellingen, groteanalyse:vGroteAnalyse}[UI.view] || vVandaag)();
+    html = ({overzicht:vVandaag, taken:vTaken, financien:vGeld, kot:vKot, inbox:vInbox, stage:vStage, analyse:vAnalyse, instellingen:vInstellingen, groteanalyse:vGroteAnalyse}[UI.view] || vVandaag)();
   }
   // komt er enkel een bevestiging van de server binnen, dan blijft het scherm staan zoals het is
   if (soft && html === laatsteHTML && main.firstElementChild) { renderStore(); return; }
@@ -2527,7 +2551,7 @@ function vVandaag(){
     ${knop("data-kiestaak", "Kies uit je taken", "lnk")}</div></section>
   ${laat.length || oud.length ? sectie("Blijven liggen", `<ul class="li cd">${laat.map(x => { const n = -dueInfo(x).n; return `<li data-key="t${x.id}">${vink(`data-toggle="${x.id}"`, false, x.title)}<button type="button" class="mn" data-edit-task="${x.id}"><b>${esc(x.title)}</b><small class="bad">${inTotaal(n, "dag", "dagen")} te laat</small></button>${knop(`data-day="pick" data-id="${x.id}"`, morgen ? "Morgen" : "Vandaag", "sm")}</li>`; }).join("")}${oud.map(i => `<li data-key="d${i.id}">${vink(`data-day="toggle" data-id="${i.id}"`, false, titelVan(i))}<button type="button" class="mn" data-dagitem="${i.id}"><b>${esc(titelVan(i))}</b><small>van ${dag(i.date)}</small></button>${knop(`data-day="today" data-id="${i.id}"`, "Vandaag", "sm")}</li>`).join("")}</ul>`) : ""}
   </div><div>
-  ${sectie("Terug te krijgen", `<div class="cd">${naar('data-geld="kot"', "kot", `Kot, van ${esc(mamaNaam().toLowerCase() === "mama" ? "mama" : mamaNaam())}`, due ? `rekening van week ${weekNrOf(due.ws)} staat klaar om te maken` : los.length ? inTotaal(los.length, "bonnetje", "bonnetjes") + " nog niet afgerekend" : "alles afgerekend", `<b>${eur(Math.max(0, kc.open))}</b>`)}${naar('data-geld="anderen"', "men", "Anderen", oi ? esc(wie.slice(0, 2).join(" en ")) + (wie.length > 2 ? " en anderen" : "") + (oo ? `, jij moet nog ${eur(oo)}` : "") : oo ? `jij moet nog ${eur(oo)}` : "alles verrekend", `<b>${eur(oi)}</b>`)}</div>`)}
+  ${bkBanner()}${sectie("Terug te krijgen", `<div class="cd">${naar('data-geld="kot"', "kot", `Kot, van ${esc(mamaNaam().toLowerCase() === "mama" ? "mama" : mamaNaam())}`, due ? `rekening van week ${weekNrOf(due.ws)} staat klaar om te maken` : los.length ? inTotaal(los.length, "bonnetje", "bonnetjes") + " nog niet afgerekend" : "alles afgerekend", `<b>${eur(Math.max(0, kc.open))}</b>`)}${naar('data-geld="anderen"', "men", "Anderen", oi ? esc(wie.slice(0, 2).join(" en ")) + (wie.length > 2 ? " en anderen" : "") + (oo ? `, jij moet nog ${eur(oo)}` : "") : oo ? `jij moet nog ${eur(oo)}` : "alles verrekend", `<b>${eur(oi)}</b>`)}</div>`)}
   ${sectie("In het oog", `<div class="cd">${naar('data-geld="mijn"', "geld", "Geld in " + maand(monthKey(t)), `${eur(s.in)} in, ${eur(s.out)} uit`, `<b>${signed(s.net)}</b>`)}${naar('data-nav="stage"', "stage", "Stage", m >= doel ? "je uren zijn rond" : `nog ${hm(doel - m)} te doen`, `<b>${hm(m)}</b>`)}</div>`)}
   </div></div>`;
 }
@@ -2593,7 +2617,7 @@ function vGeld(){
   const k = UI.finMonth, all = txInMonth(k), s = sums(all), pv = shiftMonth(k, -1), vorige = txInMonth(pv), p = sums(vorige), mx = Math.max(s.in, s.out, 1), d = r2(s.net - p.net), q = UI.finSearch.trim().toLowerCase();
   const l = all.filter(t => (!q || [t.desc, t.cat, t.party, t.note].join(" ").toLowerCase().includes(q)) && (!UI.finCat || t.cat === UI.finCat)).sort((a, b) => b.date.localeCompare(a.date)), by = {}; l.forEach(t => (by[t.date] = by[t.date] || []).push(t));
   const kv = som(kotData().items.filter(i => !i.excluded && monthKey(i.date) === k)), nu = monthKey(todayISO());
-  return kop("Geld", "") + geldKeuze("mijn") + `<div class="mh">${icoKnop('data-fm="-1"', "l", "Vorige maand")}<b>${monthLabel(k)}</b>${icoKnop('data-fm="1"', "r", "Volgende maand")}${k !== nu ? knop('data-fm="0"', "Nu", "lnk") : ""}${domeinKeuze()}</div>
+  return kop("Geld", "") + geldKeuze("mijn") + bkBanner() + `<div class="mh">${icoKnop('data-fm="-1"', "l", "Vorige maand")}<b>${monthLabel(k)}</b>${icoKnop('data-fm="1"', "r", "Volgende maand")}${k !== nu ? knop('data-fm="0"', "Nu", "lnk") : ""}${domeinKeuze()}</div>
   <div class="two"><div><section class="hero"><div class="hi"><p class="lb">${s.net < 0 ? "Tekort" : "Over"} in ${maand(k)}</p><p class="big">${signed(s.net)}</p>${vorige.length ? `<p class="lb">${d >= 0 ? "Beter" : "Minder"} dan ${maand(pv)}: ${signed(d)}</p>` : ""}
     <div class="io"><div><span>In</span>${balk(s.in / mx * 100)}<b>${eur(s.in)}</b></div><div><span>Uit</span>${balk(s.out / mx * 100, "alt")}<b>${eur(s.out)}</b></div></div><div class="bb">${knop('data-act="add-out"', "Uitgave", "p")}${knop('data-act="add-in"', "Inkomst", "p2")}</div></div></section>
     ${sectie("Waar ging het naartoe", `<div class="cd pd">${s.out ? staven(perCat(all, "out").slice(0, 5)) : '<p class="muted">Nog geen uitgaven.</p>'}${kv && UI.domain !== "Zakelijk" ? `<p class="nt">Voor kot schoot je ${eur(kv)} voor. Dat telt hier niet mee.</p>` : ""}</div>`)}
@@ -2725,8 +2749,9 @@ const wisKnop = (attr, naam) => icoKnop(attr, "wis", naam + " verwijderen");
 const catBewerk = kind => `<div class="cd">${allCats(kind).map((c, i) => `<div class="rij br2"><input value="${esc(c.name)}" data-catname="${kind}:${i}" aria-label="Naam van de categorie"><select data-catdom="${kind}:${i}" aria-label="Privé of zakelijk">${opties(["Privé","Zakelijk"], c.domain)}</select>${kind === "out" ? `<input class="sml" inputmode="decimal" placeholder="budget" value="${c.budget != null ? String(c.budget).replace(".", ",") : ""}" data-catbud="${i}" aria-label="Budget per maand voor ${esc(c.name)}">` : ""}<span class="spacer"></span>${wisKnop(`data-catdel="${kind}:${i}"`, c.name)}</div>`).join("")}</div>${knop(`data-catadd="${kind}"`, "Categorie toevoegen", "lnk")}`;
 const pushTekst = () => ({aan:"aan op dit toestel", uit:"uit op dit toestel", geweigerd:"geweigerd op dit toestel", installeer:"zet Life OS eerst op je beginscherm", "niet-ondersteund":"niet mogelijk in deze browser", onbekend:"even nakijken"}[PUSH_STATE]);
 const INST = {
+  bank: ["Bankkoppeling", () => bkInst()],
   meld: ["Meldingen", () => { const n = notifySet(), rij = (k, t, u) => `<div class="rw nx"><span class="mn"><b class="wrp">${t}</b></span>${u ? `<input type="time" class="tijd" data-nset="${u}" value="${esc(n[u])}" aria-label="Uur voor: ${t}">` : ""}<input type="checkbox" role="switch" data-nset="${k}" ${n[k] ? "checked" : ""} aria-label="${t}"></div>`;
-    return `<div class="cd pd"><p><b>Meldingen staan ${pushTekst()}.</b></p>${PUSH_STATE === "installeer" ? '<p class="nt">Open Life OS in Safari, tik op het deelicoon, kies Zet op beginscherm en open de app van daaruit.</p>' : PUSH_STATE === "geweigerd" ? '<p class="nt">Zet ze aan in je iPhone bij Instellingen, Meldingen, Life OS.</p>' : ""}${PUSH_STATE === "aan" ? `<div class="bb">${knop('data-push="test"', "Testmelding", "sm")}${knop('data-push="off"', "Uitzetten", "sm")}</div>` : PUSH_STATE === "uit" ? `<div class="bb">${knop('data-push="on"', "Meldingen aanzetten", "p")}</div>` : ""}</div>${sectie("Waarvoor", `<div class="cd">${rij("reminders", "Herinneringen op hun tijdstip")}${rij("daily", "Elke ochtend: wat er vandaag moet gebeuren", "dailyTime")}${rij("dayBefore", "De avond ervoor: deadlines van morgen", "dayBeforeTime")}${rij("kot", "Op je afrekendag: rekening klaarmaken", "kotTime")}</div>`)}<p class="nt">Meldingen worden ongeveer elke 10 minuten verstuurd en kunnen dus iets later komen.</p>`; }],
+    return `<div class="cd pd"><p><b>Meldingen staan ${pushTekst()}.</b></p>${PUSH_STATE === "installeer" ? '<p class="nt">Open Life OS in Safari, tik op het deelicoon, kies Zet op beginscherm en open de app van daaruit.</p>' : PUSH_STATE === "geweigerd" ? '<p class="nt">Zet ze aan in je iPhone bij Instellingen, Meldingen, Life OS.</p>' : ""}${PUSH_STATE === "aan" ? `<div class="bb">${knop('data-push="test"', "Testmelding", "sm")}${knop('data-push="off"', "Uitzetten", "sm")}</div>` : PUSH_STATE === "uit" ? `<div class="bb">${knop('data-push="on"', "Meldingen aanzetten", "p")}</div>` : ""}</div>${sectie("Waarvoor", `<div class="cd">${rij("reminders", "Herinneringen op hun tijdstip")}${rij("daily", "Elke ochtend: wat er vandaag moet gebeuren", "dailyTime")}${rij("dayBefore", "De avond ervoor: deadlines van morgen", "dayBeforeTime")}${rij("kot", "Op je afrekendag: rekening klaarmaken", "kotTime")}${rij("bank", "Nieuwe bankbetalingen in je Inbox")}</div>`)}<p class="nt">Meldingen worden ongeveer elke 10 minuten verstuurd en kunnen dus iets later komen.</p>`; }],
   weer: ["Weergave", () => `<p class="lbx">Licht of donker</p>${keuze("data-theme-set", [["system","Zoals je toestel"],["light","Licht"],["dark","Donker"]], themePref(), "Weergave")}`],
   geld: ["Categorieën en budgetten", () => sectie("Uitgaven", catBewerk("out") + '<p class="nt" style="margin-top:0">Een budget is per maand en mag leeg blijven.</p>') + sectie("Inkomsten", catBewerk("in"))],
   grens: ["Jaargrenzen", () => `<div class="fs">${veld("Uren studentenarbeid per jaar", 'data-set="studentHoursMax"', S.settings.studentHoursMax, 'inputmode="numeric" placeholder="vul zelf in"')}${veld("Vrijwilligersvergoeding per jaar", 'data-set="volunteerMax"', S.settings.volunteerMax, 'inputmode="decimal" placeholder="vul zelf in"')}</div><p class="nt">Deze grenzen veranderen soms. De app vult ze daarom nooit zelf in.</p>`],
@@ -2743,8 +2768,8 @@ const INST = {
 };
 function vInstellingen(){
   if (UI.inst && INST[UI.inst]) return kop(INST[UI.inst][0], "", "", ['data-nav="instellingen"', "Instellingen"]) + `<div class="nar">${INST[UI.inst][1]()}</div>`;
-  const g = l => `<div class="cd">${l.join("")}</div>`, n = notifySet(), aan = ["reminders","daily","dayBefore","kot"].filter(k => n[k]).length, i = (k, ic, t, s) => naar(`data-inst="${k}"`, ic, t, s);
-  return kop("Instellingen", "", "", ['data-nav="overzicht"', "Vandaag"]) + `<div class="two"><div>${g([naar('data-nav="groteanalyse"', "graf", "Grote analyse", "geld, kot, stage, taken en lijstje samen")])}${sectie("App", g([i("meld", "bel", "Meldingen", PUSH_STATE === "aan" ? `4 soorten, ${aan} aan` : pushTekst()), i("weer", "oog", "Weergave", {system:"zoals je toestel", light:"licht", dark:"donker"}[themePref()])]))}${sectie("Gegevens", g([i("back", "doos", "Back-up en export", "JSON, Notion, CSV"), i("acc", "slot", "Account", CUR_USER ? "aangemeld" : "alleen op dit toestel")]))}</div><div>${sectie("Onderdelen", g([i("geld", "geld", "Categorieën en budgetten"), i("grens", "graf", "Jaargrenzen", "studentenarbeid, vrijwilligerswerk"), i("kot", "kot", "Kot en mama", "rekeningnummer, afrekendag, favorieten"), i("taak", "taken", "Taakcategorieën"), i("stage", "stage", "Stagegegevens")]))}</div></div><p class="nt">Life OS 3.0</p>`;
+  const g = l => `<div class="cd">${l.join("")}</div>`, n = notifySet(), aan = ["reminders","daily","dayBefore","kot","bank"].filter(k => n[k]).length, i = (k, ic, t, s) => naar(`data-inst="${k}"`, ic, t, s);
+  return kop("Instellingen", "", "", ['data-nav="overzicht"', "Vandaag"]) + `<div class="two"><div>${g([naar('data-nav="groteanalyse"', "graf", "Grote analyse", "geld, kot, stage, taken en lijstje samen")])}${sectie("App", g([i("meld", "bel", "Meldingen", PUSH_STATE === "aan" ? `5 soorten, ${aan} aan` : pushTekst()), i("weer", "oog", "Weergave", {system:"zoals je toestel", light:"licht", dark:"donker"}[themePref()])]))}${sectie("Gegevens", g([i("back", "doos", "Back-up en export", "JSON, Notion, CSV"), i("acc", "slot", "Account", CUR_USER ? "aangemeld" : "alleen op dit toestel")]))}</div><div>${sectie("Onderdelen", g([i("bank", "geld", "Bankkoppeling", bankSet().enabled ? ((S.bank || {}).status === "actief" ? "Fintro gekoppeld" : "nog niet klaar") : "Fintro koppelen"), i("geld", "geld", "Categorieën en budgetten"), i("grens", "graf", "Jaargrenzen", "studentenarbeid, vrijwilligerswerk"), i("kot", "kot", "Kot en mama", "rekeningnummer, afrekendag, favorieten"), i("taak", "taken", "Taakcategorieën"), i("stage", "stage", "Stagegegevens")]))}</div></div><p class="nt">Life OS 3.0</p>`;
 }
 function vGroteAnalyse(){
   if (!UI.gaPer) UI.gaPer = "half";
@@ -3007,6 +3032,255 @@ document.addEventListener("change", e => {
   if (d.kpay) { kotSet()[d.kpay] = el.checked; persist(["settings"]); return UI.kotReview && deelBlad(UI.kotReview.statementId); }
   if ("payurl" in d) { const v = el.value.trim(); if (v && !/^https:\/\/\S+$/.test(v)) { toast("Plak een link die met https:// begint."); return; } UI.payUrl = v; return UI.kotReview && deelBlad(UI.kotReview.statementId); }
 });
+
+
+/* ============ BANK: betalingen van Fintro in een inbox ============ */
+// docs/bankin en docs/bank schrijft alleen de robot op GitHub (bank.mjs); de app leest ze.
+// docs/bankstatus (wat je met elke betaling deed) en docs/bankset (je keuzes) schrijft alleen de app.
+// Zo kunnen robot en app elkaar nooit overschrijven. Je bestaande data krijgt enkel nieuwe regels bij,
+// zoals bij invoer met de hand.
+S.bankin = {items:[]}; S.bank = {}; S.bankstatus = {s:{}}; S.bankset = null;
+const BANKSET_DEFAULT = () => ({enabled:false, start:"2027-01-01", want:0, code:"", codeState:"", fetchNow:0, rules:{}});
+function bankSet(){ if (!S.bankset) S.bankset = BANKSET_DEFAULT(); const d = BANKSET_DEFAULT(); for (const k in d) if (S.bankset[k] === undefined) S.bankset[k] = d[k]; if (!S.bankset.rules || typeof S.bankset.rules !== "object") S.bankset.rules = {}; return S.bankset; }
+const bankSt = () => { if (!S.bankstatus || typeof S.bankstatus.s !== "object") S.bankstatus = {s:{}}; return S.bankstatus.s; };
+const bkAlle = () => ((S.bankin && S.bankin.items) || []);
+const bkNieuw = () => { const st = bankSt(), van = bankSet().start || ""; return bkAlle().filter(b => !st[b.id] && b.date >= van).sort((a, b) => b.date.localeCompare(a.date) || a.party.localeCompare(b.party)); };
+const bkKey = p => String(p || "").toLowerCase().replace(/\d+/g, " ").replace(/[^a-zà-ÿ ]+/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 3).join(" ");
+const bkMooi = p => { const t = String(p || "").trim(); return t === t.toUpperCase() && /[A-Z]/.test(t) ? t.toLowerCase().replace(/(^|[\s\-'./])\S/g, m => m.toUpperCase()) : t; };
+const bkBedrag = b => `${b.amount < 0 ? "−" : "+"}${eur(Math.abs(b.amount))}`;
+const bkLinked = () => { const s = new Set(); Object.values(bankSt()).forEach(r => (r.refs || []).forEach(x => { if (x.m === "link") s.add(x.t + ":" + x.id); })); return s; };
+const bkFirst = p => String(p || "").trim().split(/\s+/)[0].toLowerCase();
+
+/* wat al met de hand ingevoerd is: zelfde bedrag, hooguit 3 dagen verschil, nog niet gekoppeld */
+function bkDubbels(b){
+  const a = Math.abs(b.amount), dicht = d => d && Math.abs(daysBetween(d, b.date)) <= 3, eq = v => Math.abs((+v || 0) - a) < 0.005, gl = bkLinked(), vrij = (t, id) => !gl.has(t + ":" + id), uit = b.amount < 0, out = [];
+  S.tx.filter(t => t.kind === (uit ? "out" : "in") && !t.bank && eq(t.amount) && dicht(t.date) && vrij("tx", t.id)).forEach(t => out.push({t:"tx", id:t.id, date:t.date, label:`${t.desc || t.cat}, ${uit ? "uitgave" : "inkomst"} ${t.cat}`}));
+  if (uit) kotData().items.filter(i => !i.bank && eq(i.amount) && dicht(i.date) && vrij("kot", i.id)).forEach(i => out.push({t:"kot", id:i.id, date:i.date, label:`${i.desc || i.cat}, Kot ${i.cat}`}));
+  else kotData().payments.filter(p => !p.bank && eq(p.amount) && dicht(p.date) && vrij("pay", p.id)).forEach(p => out.push({t:"pay", id:p.id, date:p.date, label:`betaling van ${p.from || mamaNaam()}, Kot`}));
+  othersData().items.filter(i => !i.bank && eq(i.amount) && dicht(i.date) && vrij("oth", i.id) && (uit ? !isDebt(i) : isDebt(i))).forEach(i => out.push({t:"oth", id:i.id, date:i.date, label:`${i.desc || (isDebt(i) ? "schuld" : "voorschot")}, ${i.person}`}));
+  return out;
+}
+/* open kot-rekening met hetzelfde bedrag als wat er binnenkomt */
+function bkKotRek(b){ const c = kotCalc(); const st = c.sts.slice().reverse().find(s => { const m = c.map[s.id]; return m.status !== "Terugbetaald" && (Math.abs(stOver(m) - b.amount) < 0.005 || Math.abs(m.untilPaid - b.amount) < 0.005); }); return st ? c.map[st.id] : null; }
+const bkPersoon = b => { const p = (b.party + " " + b.msg).toLowerCase(); return othersPersons().find(n => n && new RegExp("(^|[^a-zà-ÿ])" + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^a-zà-ÿ]|$)").test(p)) || ""; };
+const bkOpen = (persoon, schuld) => othersData().items.filter(i => !i.paid && i.person === persoon && (schuld ? isDebt(i) : !isDebt(i))).sort((a, b) => a.date.localeCompare(b.date));
+/* een voorstel per betaling: eerst wat al ingevoerd is, dan mama, terugbetalingen en je eigen regels */
+function bkTip(b){
+  const d = bkDubbels(b); if (d.length) return {soort:"dubbel", d};
+  const regel = bankSet().rules[bkKey(b.party)];
+  if (b.amount > 0) {
+    const r = bkKotRek(b), mama = regel && regel.soort === "mama";
+    if (r || mama) return {soort:"mama", why: r ? `Zelfde bedrag als je rekening van ${weekNaam(r.s.weekStart).toLowerCase()}` : `Vorige keer van ${bkMooi(b.party)} koos je dit`};
+    const p = bkPersoon(b), o = p ? bkOpen(p, false) : [];
+    if (o.length) { const een = o.find(i => Math.abs(i.amount - b.amount) < 0.005), tot = som(o); const ids = een ? [een.id] : Math.abs(tot - b.amount) < 0.005 ? o.map(i => i.id) : []; return {soort:"terug", persoon:p, ids, why: `${p} moet je nog ${eur(tot)}${een ? " voor " + (een.desc || "een voorschot") : ""}`}; }
+  }
+  if (regel && ["uit","in","kot"].includes(regel.soort)) return {soort:regel.soort, cat:regel.cat, domain:regel.domain, why:`Vorige keer bij ${bkMooi(b.party)} koos je dit`};
+  return null;
+}
+const bkTipNaam = t => ({kot:"Kot · " + (t.cat || ""), mama:"Kot-betaling van " + mamaNaam().toLowerCase(), terug:"Terugbetaling van " + (t.persoon || ""), uit:"Uitgave · " + (t.cat || ""), in:"Inkomst · " + (t.cat || "")}[t.soort] || "");
+
+/* ---------- verwerken ---------- */
+// refs: wat de app aanmaakte (m:"new") of aanpaste (m:"paid") of koppelde (m:"link"), zodat ongedaan maken altijd kan
+function bkBewaar(b, st, label, refs, regel){
+  const s = bankSt(); s[b.id] = {st, label, refs, at:Date.now(), d:b.date, a:b.amount, p:b.party};
+  const names = ["bankstatus"];
+  if (regel) { bankSet().rules[bkKey(b.party)] = Object.assign({naam: bkMooi(b.party)}, regel); names.push("bankset"); }
+  refs.forEach(r => { if (r.t === "tx") names.push(...txNamesFor(r.date)); else if (r.t === "kot" || r.t === "pay") names.push("kot"); else if (r.t === "oth") names.push("others"); });
+  persist(names); closeModal(); render();
+  toast(label, () => bkTerug(b.id));
+}
+function bkTerug(id){
+  const s = bankSt(), r = s[id]; if (!r) return;
+  const K = kotData(), O = othersData();
+  const vast = (r.refs || []).find(x => x.m === "new" && x.t === "kot" && (K.items.find(i => i.id === x.id) || {}).statementId);
+  if (vast) return toast("Dit bonnetje staat al op een rekening voor " + mamaNaam().toLowerCase() + ". Pas het daar aan.");
+  const names = ["bankstatus"];
+  (r.refs || []).forEach(x => {
+    if (x.m === "new") {
+      if (x.t === "tx") { S.tx = S.tx.filter(t => t.id !== x.id); names.push(...txNamesFor(x.date)); }
+      if (x.t === "kot") { K.items = K.items.filter(i => i.id !== x.id); names.push("kot"); }
+      if (x.t === "pay") { K.payments = K.payments.filter(p => p.id !== x.id); names.push("kot"); }
+      if (x.t === "oth") { O.items = O.items.filter(i => i.id !== x.id); names.push("others"); }
+    }
+    if (x.m === "paid" && x.t === "oth") { const i = O.items.find(o => o.id === x.id); if (i) { i.paid = false; i.paidDate = ""; } names.push("others"); }
+  });
+  delete s[id]; persist(names); render(); toast("Terug in je Inbox");
+}
+const bkNoot = b => "Via Fintro" + (b.msg ? ": " + b.msg : "");
+function bkTx(b, kind, cat, domain, amount, desc, hours){
+  const t = {id:uid(), kind, date:b.date, amount: r2(amount ?? Math.abs(b.amount)), desc: desc || bkMooi(b.party), cat, party: bkMooi(b.party), method:"Bank", domain: domain || catDomain(kind, cat), note: bkNoot(b), taskId:"", hours: kind === "in" && cat === "Studentenjob" && hours > 0 ? hours : null, bank:b.id};
+  S.tx.push(t); return {t:"tx", id:t.id, date:t.date, m:"new"};
+}
+function bkKot(b, cat, amount, desc){ const it = {id:uid(), date:b.date, amount: r2(amount ?? Math.abs(b.amount)), cat, desc: desc || bkMooi(b.party), statementId:"", excluded:false, settled:false, bank:b.id}; kotData().items.push(it); return {t:"kot", id:it.id, m:"new"}; }
+function bkMama(b){
+  const c = kotCalc(), r = bkKotRek(b), open = c.sts.find(s => c.map[s.id].status !== "Terugbetaald"), st = r ? r.s : open || c.sts[c.sts.length - 1];
+  const p = {id:uid(), date:b.date, amount:r2(b.amount), from:mamaNaam(), statementId: st ? st.id : "", bank:b.id}; kotData().payments.push(p);
+  return {t:"pay", id:p.id, m:"new"};
+}
+function bkDoe(b, tip){
+  if (tip.soort === "mama") return bkBewaar(b, "verwerkt", `Betaling van ${mamaNaam().toLowerCase()} genoteerd bij Kot`, [bkMama(b)]);
+  if (tip.soort === "kot") return bkBewaar(b, "verwerkt", `Bij Kot gezet (${tip.cat})`, [bkKot(b, tip.cat)]);
+  if ((tip.soort === "uit" || tip.soort === "in") && tip.cat) return bkBewaar(b, "verwerkt", `${tip.soort === "uit" ? "Uitgave" : "Inkomst"} bewaard bij ${tip.cat}`, [bkTx(b, tip.soort === "uit" ? "out" : "in", tip.cat, tip.domain)]);
+  if (tip.soort === "terug" && tip.ids && tip.ids.length) { const O = othersData(), refs = tip.ids.map(id => { const i = O.items.find(o => o.id === id); i.paid = true; i.paidDate = b.date; return {t:"oth", id, m:"paid"}; }); return bkBewaar(b, "verwerkt", `${tip.persoon} betaalde terug`, refs); }
+  return bkBlad(b, tip.soort);
+}
+
+/* ---------- het blad om een betaling in te vullen ---------- */
+const bkChips = (naam, l, cur) => `<div class="chs wr">${l.map(c => `<button type="button" class="ch" data-bkk="${naam}" data-v="${esc(c)}" aria-pressed="${c === cur}">${esc(c)}</button>`).join("")}</div>`;
+const bkKopRij = b => `<div class="rw nx bk-kr"><span class="mn"><b>${esc(bkMooi(b.party))}</b><small>${dag(b.date)}${b.msg ? " · " + esc(b.msg) : ""}</small></span><span class="rt ${b.amount > 0 ? "good" : ""}"><b>${bkBedrag(b)}</b></span></div>`;
+const bkAltijd = b => `<label class="tg"><span>Voortaan zo voorstellen voor ${esc(bkMooi(b.party))}</span><input type="checkbox" role="switch" data-bkaltijd></label>`;
+const bkOms = b => veld("Omschrijving", 'id="bk-oms"', bkMooi(b.party));
+const bkCats = kind => allCats(kind).map(c => c.name);
+function bkGokCat(b, kind){ const r = bankSet().rules[bkKey(b.party)]; if (r && r.cat && bkCats(kind).includes(r.cat)) return r.cat; if (kind === "out") return guessOwnCat(b.party + " " + b.msg); return (S.settings.recentIn || [])[0] || bkCats("in")[0]; }
+function bkBlad(b, soort){
+  const kies = n => { const el = document.querySelector(`#modal [data-bkk="${n}"][aria-pressed="true"]`); return el ? el.dataset.v : ""; };
+  const oms = () => ((document.querySelector("#bk-oms") || {}).value || "").trim() || bkMooi(b.party), altijd = () => !!(document.querySelector("#modal [data-bkaltijd]") || {}).checked;
+  const knopBewaar = t => `<div class="stk">${knop("data-bkok", t, "p w")}</div><p class="bad small" data-bkerr role="alert"></p>`, fout = t => { const e = document.querySelector("#modal [data-bkerr]"); if (e) e.textContent = t; };
+  const uit = b.amount < 0, A = Math.abs(b.amount);
+  let h = "", ok;
+  if (soort === "uit" || soort === "in") {
+    const kind = soort === "uit" ? "out" : "in", cat = bkGokCat(b, kind);
+    h = bladKop(soort === "uit" ? "Uitgave" : "Inkomst") + bkKopRij(b) + `<p class="lbx">Categorie</p>` + bkChips("cat", bkCats(kind), cat) + `<div style="height:12px"></div>` + bkOms(b) + (kind === "in" ? veld("Uren (alleen voor studentenjob)", 'id="bk-uren" inputmode="decimal"', "") : "") + bkAltijd(b) + knopBewaar(soort === "uit" ? "Bewaar als uitgave" : "Bewaar als inkomst");
+    ok = () => { const c = kies("cat"); if (!c) return fout("Kies een categorie."); const u = parseAmount((document.querySelector("#bk-uren") || {}).value || ""); bkBewaar(b, "verwerkt", `${soort === "uit" ? "Uitgave" : "Inkomst"} bewaard bij ${c}`, [bkTx(b, kind, c, null, null, oms(), u)], altijd() ? {soort, cat:c} : null); };
+  }
+  if (soort === "kot") {
+    const k = kotSet(), r = bankSet().rules[bkKey(b.party)], cat = r && r.soort === "kot" && k.cats.includes(r.cat) ? r.cat : k.cats[0];
+    h = bladKop("Kot") + bkKopRij(b) + `<p class="lbx">Kot-categorie</p>` + bkChips("cat", k.cats, cat) + `<div style="height:12px"></div>` + bkOms(b) + bkAltijd(b) + `<p class="nt">Komt bij de bonnetjes voor de volgende rekening. Telt niet als jouw uitgave.</p>` + knopBewaar("Zet bij Kot");
+    ok = () => { const c = kies("cat"); if (!c) return fout("Kies een categorie."); bkBewaar(b, "verwerkt", `Bij Kot gezet (${c})`, [bkKot(b, c, null, oms())], altijd() ? {soort:"kot", cat:c} : null); };
+  }
+  if (soort === "voorschot") {
+    const ppl = othersPersons().slice(0, 12);
+    h = bladKop("Voorschot") + bkKopRij(b) + `<p class="lbx">Voor wie?</p>` + (ppl.length ? bkChips("p", ppl, bkPersoon(b)) : "") + veld(ppl.length ? "Of typ een naam" : "Naam", 'id="bk-p" autocapitalize="words"', "") + bkOms(b) + `<p class="nt">Komt bij Anderen als te krijgen. Telt niet als jouw uitgave.</p>` + knopBewaar("Bewaar als voorschot");
+    ok = () => { const p = capName((document.querySelector("#bk-p") || {}).value || "") || kies("p"); if (!p) return fout("Voor wie was het?"); const it = {id:uid(), dir:"in", date:b.date, amount:r2(A), person:p, desc:oms(), note:bkNoot(b), paid:false, paidDate:"", bank:b.id}; othersData().items.push(it); bkBewaar(b, "verwerkt", `Voorschot voor ${p} bewaard bij Anderen`, [{t:"oth", id:it.id, m:"new"}]); };
+  }
+  if (soort === "terug" || soort === "schuld") {
+    const schuld = soort === "schuld", g = othersOpenByPerson().filter(p => schuld ? p.owe > 0 : p.get > 0), p0 = bkPersoon(b), tip = bkTip(b) || {}, voor = new Set(tip.ids || []);
+    const rij = i => `<li><button type="button" class="ck ${voor.has(i.id) ? "on" : ""}" data-bkvink="${i.id}" aria-pressed="${voor.has(i.id)}" aria-label="${esc(i.desc || "voorschot")} aanduiden">${voor.has(i.id) ? ico("ok", 16) : ""}</button><span class="mn"><b>${esc(i.desc || (schuld ? "Schuld" : "Voorschot"))}</b><small>${esc(i.person)}, ${dag(i.date)}</small></span><b class="amt">${eur(i.amount)}</b></li>`;
+    const lijst = g.sort((a, x) => (x.person === p0) - (a.person === p0)).flatMap(p => p.items.filter(i => schuld ? isDebt(i) : !isDebt(i)));
+    h = bladKop(schuld ? "Schuld afbetalen" : "Terugbetaling") + bkKopRij(b) + (lijst.length ? `<p class="lbx">${schuld ? "Wat betaal je terug?" : "Wat wordt er terugbetaald?"}</p><ul class="li cd">${lijst.map(rij).join("")}</ul><p class="nt" data-bksom></p>` : `<div class="cd em"><p>${schuld ? "Je hebt geen open schulden bij Anderen." : "Niemand moet je nog iets bij Anderen."}</p></div>`) + `<p class="nt">${schuld ? "Telt niet als nieuwe uitgave: die stond er al toen je de schuld noteerde." : "Telt niet als inkomen."}</p>` + (lijst.length ? knopBewaar(schuld ? "Zet op afgelost" : "Zet op terugbetaald") : "");
+    ok = () => { const ids = [...document.querySelectorAll("#modal [data-bkvink].on")].map(x => x.dataset.bkvink); if (!ids.length) return fout("Duid minstens één regel aan."); const O = othersData(), refs = ids.map(id => { const i = O.items.find(o => o.id === id); i.paid = true; i.paidDate = b.date; return {t:"oth", id, m:"paid"}; }); const wie = [...new Set(ids.map(id => O.items.find(o => o.id === id).person))].join(", "); bkBewaar(b, "verwerkt", schuld ? `Afgelost aan ${wie}` : `${wie} betaalde terug`, refs); };
+  }
+  if (soort === "split") {
+    const opt = uit ? [["kot","Kot"],["uit","Uitgave"],["voorschot","Voorschot"]] : [["in","Inkomst"],["mama","Kot-betaling van " + mamaNaam().toLowerCase()]];
+    const deel = (s, v) => `<div class="bk-sp"><select data-bkss aria-label="Soort">${opt.map(([k, t]) => `<option value="${k}" ${k === s ? "selected" : ""}>${t}</option>`).join("")}</select><input data-bksa inputmode="decimal" value="${v}" aria-label="Bedrag" placeholder="0,00"></div>`;
+    h = bladKop("Splitsen") + bkKopRij(b) + `<p class="lbx">Verdeel ${eur(A)} over</p><div class="cd pd" style="padding-top:14px" data-bkdelen>${deel(opt[0][0], "")}${deel(opt[1][0], "")}</div>${knop("data-bkdeel", "Nog een deel", "lnk")}<p class="nt" data-bksplit>Nog te verdelen: ${eur(A)}</p><p class="nt">Categorieën: Kot gaat naar ${esc(kotSet().cats[0])}, een uitgave of inkomst naar de categorie die Life OS raadt. Je kan ze nadien nog aanpassen.</p>` + knopBewaar("Bewaar de delen");
+    ok = () => { const d = [...document.querySelectorAll("#modal .bk-sp")].map(x => ({s:x.querySelector("select").value, a:parseAmount(x.querySelector("input").value || "")})).filter(x => x.a > 0);
+      const tot = r2(d.reduce((s, x) => s + x.a, 0)); if (d.length < 2) return fout("Vul minstens twee bedragen in."); if (Math.abs(tot - A) > 0.004) return fout(`De delen geven samen ${eur(tot)}, de betaling is ${eur(A)}.`);
+      const refs = d.map(x => x.s === "kot" ? bkKot(b, kotSet().cats[0], x.a) : x.s === "uit" ? bkTx(b, "out", bkGokCat(b, "out"), null, x.a) : x.s === "in" ? bkTx(b, "in", bkGokCat(b, "in"), null, x.a) : x.s === "mama" ? (() => { const r = bkMama(b); const p = kotData().payments.find(q => q.id === r.id); p.amount = r2(x.a); return r; })() : (() => { const it = {id:uid(), dir:"in", date:b.date, amount:r2(x.a), person: bkPersoon(b) || "Onbekend", desc:bkMooi(b.party), note:bkNoot(b), paid:false, paidDate:"", bank:b.id}; othersData().items.push(it); return {t:"oth", id:it.id, m:"new"}; })());
+      bkBewaar(b, "verwerkt", `Gesplitst in ${d.length} delen`, refs); };
+  }
+  if (soort === "dubbel") {
+    const d = bkDubbels(b);
+    h = bladKop("Al ingevoerd") + bkKopRij(b) + (d.length ? `<p class="lbx">Welke invoer is dezelfde betaling?</p><div class="chs wr">${d.map((x, i) => `<button type="button" class="ch" data-bkk="d" data-v="${i}" aria-pressed="${i === 0}">${esc(x.label)} · ${dag(x.date)}</button>`).join("")}</div><p class="nt">Life OS onthoudt de koppeling. Je eigen invoer blijft zoals ze is.</p>` + knopBewaar("Koppel") : `<div class="cd em"><p>Geen invoer gevonden met ${eur(A)} rond ${dag(b.date)}. Kies een ander label, of Negeren.</p></div>`);
+    ok = () => { const x = d[+kies("d")]; if (!x) return fout("Kies een invoer."); bkBewaar(b, "dubbel", "Gekoppeld aan je eigen invoer, niets dubbel", [{t:x.t, id:x.id, m:"link"}]); };
+  }
+  openModal(h, sh => {
+    const okb = sh.querySelector("[data-bkok]"); if (okb && ok) okb.onclick = ok;
+    const herreken = () => { const el = sh.querySelector("[data-bksplit]"); if (!el) return; const t = [...sh.querySelectorAll("[data-bksa]")].reduce((s, x) => s + (parseAmount(x.value || "") || 0), 0); el.textContent = "Nog te verdelen: " + eur(r2(A - t)); };
+    sh.addEventListener("input", herreken);
+    sh.addEventListener("click", e => {
+      const c = e.target.closest("[data-bkk]"); if (c) sh.querySelectorAll(`[data-bkk="${c.dataset.bkk}"]`).forEach(x => x.setAttribute("aria-pressed", x === c));
+      const v = e.target.closest("[data-bkvink]"); if (v) { const on = !v.classList.contains("on"); v.classList.toggle("on", on); v.setAttribute("aria-pressed", on); v.innerHTML = on ? ico("ok", 16) : ""; const s = sh.querySelector("[data-bksom]"); if (s) { const t = [...sh.querySelectorAll("[data-bkvink].on")].reduce((a, x) => a + (othersData().items.find(o => o.id === x.dataset.bkvink) || {amount:0}).amount, 0); s.textContent = t ? `Aangeduid: ${eur(t)} van ${eur(A)}` : ""; } }
+      if (e.target.closest("[data-bkdeel]")) { const w = sh.querySelector("[data-bkdelen]"); const first = w.querySelector(".bk-sp"); const n = first.cloneNode(true); n.querySelector("input").value = ""; w.appendChild(n); }
+    });
+  });
+}
+
+/* ---------- schermen ---------- */
+const bkLabels = b => b.amount < 0 ? [["uit","Uitgave"],["kot","Kot"],["voorschot","Voorschot"],["schuld","Schuld afbetalen"],["split","Splitsen"],["dubbel","Al ingevoerd"],["negeer","Negeren"]] : [["in","Inkomst"],["mama","Van " + mamaNaam().toLowerCase() + " voor Kot"],["terug","Terugbetaling"],["split","Splitsen"],["dubbel","Al ingevoerd"],["negeer","Negeren"]];
+function bkKaart(b){
+  const tip = bkTip(b), chips = `<div class="chs wr">${bkLabels(b).map(([k, t]) => `<button type="button" class="ch" data-bklab="${k}" data-id="${b.id}">${t}</button>`).join("")}</div>`;
+  const midden = !tip ? "" : tip.soort === "dubbel" ? `<div class="bk-tip"><span><b>Lijkt op wat je al invoerde</b><small>${esc(tip.d[0].label)}, ${dag(tip.d[0].date)}${tip.d.length > 1 ? ` (en nog ${tip.d.length - 1})` : ""}</small></span>${knop(`data-bkdoe="${b.id}"`, "Ja, is hetzelfde", "p sm")}</div>`
+    : `<div class="bk-tip"><span><b>${esc(bkTipNaam(tip))}</b><small>${esc(tip.why)}</small></span>${knop(`data-bkdoe="${b.id}"`, "Bevestigen", "p sm")}</div>`;
+  return `<div class="cd bk" data-key="bk${b.id}"><div class="rw nx"><span class="av bk-av">${esc((bkMooi(b.party)[0] || "?").toUpperCase())}</span><span class="mn"><b>${esc(bkMooi(b.party))}</b><small>${dag(b.date)}${b.msg ? " · " + esc(b.msg) : ""}</small></span><span class="rt ${b.amount > 0 ? "good" : ""}"><b>${bkBedrag(b)}</b></span></div>${midden}
+    ${tip ? `<details class="bk-l"><summary>Iets anders kiezen</summary>${chips}</details>` : `<div class="bk-l"><p>Wat is dit?</p>${chips}</div>`}</div>`;
+}
+const bkTijd = ms => { if (!ms) return ""; const d = new Date(+ms); return `${dag(iso(d))} om ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function bkStatusKaart(){
+  const k = S.bank || {}, set = bankSet();
+  if (!set.enabled) return `<div class="cd bk-st"><span class="ic">${ico("slot", 20)}</span><span class="mn"><b>Nog geen bank gekoppeld</b><small>Koppel Fintro, dan komen je betalingen hier vanzelf.</small></span>${knop('data-inst="bank"', "Koppelen", "p sm")}</div>`;
+  if (k.status !== "actief") return `<div class="cd bk-st"><span class="ic">${ico("slot", 20)}</span><span class="mn"><b>${k.status === "verlopen" ? "Koppeling verlopen" : "Koppeling nog niet klaar"}</b><small>${esc(k.error || (k.status === "verlopen" ? "Keur opnieuw goed bij Instellingen, Bankkoppeling." : "Rond het koppelen af bij Instellingen, Bankkoppeling."))}</small></span>${knop('data-inst="bank"', "Openen", "sm")}</div>`;
+  const nog = k.validUntil ? daysBetween(todayISO(), k.validUntil.slice(0, 10)) : 99;
+  return `<div class="cd bk-st"><span class="ic">${ico("slot", 20)}</span><span class="mn"><b>Fintro gekoppeld</b><small>${k.lastOk ? "Laatst opgehaald " + bkTijd(k.lastOk) : "Nog niet opgehaald"}${k.error ? " · " + esc(k.error) : ""}${nog <= 7 ? ` · <span class="bad">verloopt ${nog <= 0 ? "vandaag" : "over " + inTotaal(nog, "dag", "dagen")}</span>` : ""}</small></span>${nog <= 7 ? knop('data-inst="bank"', "Vernieuwen", "p sm") : ""}</div>`;
+}
+function vInbox(){
+  const l = bkNieuw(), st = bankSt(), metTip = l.filter(b => { const t = bkTip(b); return t && (t.soort !== "terug" || (t.ids && t.ids.length)) && t.soort !== "dubbel" && (t.soort === "mama" || t.cat); });
+  const recent = Object.entries(st).filter(([, r]) => Date.now() - r.at < 7 * 864e5).sort((a, b) => b[1].at - a[1].at).slice(0, 8);
+  const lijst = l.length ? l.map(bkKaart).join("") : `<div class="cd em"><p>${bankSet().enabled ? "Alles verwerkt. Nieuwe betalingen komen hier vanzelf." : "Hier komen je betalingen van Fintro, zodra je de bank koppelt."}</p></div>`;
+  return kop("Inbox", l.length ? inTotaal(l.length, "betaling", "betalingen") + " om te verwerken" : "Niets te verwerken", "", ['data-geld="mijn"', "Geld"]) +
+    `<div class="two"><div>${bkStatusKaart()}${sectie("Te verwerken", lijst, metTip.length > 1 ? knop("data-bkalles", `Alles bevestigen (${metTip.length})`, "lnk") : "")}</div><div>
+    ${recent.length ? sectie("Net verwerkt", `<div class="cd">${recent.map(([id, r]) => `<div class="rw nx"><span class="mn"><b>${esc(bkMooi(r.p || ""))}</b><small>${esc(r.label)}</small></span><span class="rt ${r.a > 0 ? "good" : ""}"><b>${r.a < 0 ? "−" : "+"}${eur(Math.abs(r.a || 0))}</b></span>${knop(`data-bkterug="${id}"`, "Ongedaan", "lnk")}</div>`).join("")}</div>`) : ""}
+    <p class="nt">Voorgeschoten geld telt niet als uitgave en een terugbetaling niet als inkomen. Een betaling die je al zelf invoerde, koppel je met Al ingevoerd, dan telt ze niet dubbel.</p></div></div>`;
+}
+const bkBanner = () => { const n = bkNieuw().length; return n ? `<button type="button" class="cd bk-in" data-nav="inbox"><span class="ic">${ico("doos", 20)}</span><span class="mn"><b>${inTotaal(n, "nieuwe betaling", "nieuwe betalingen")} van Fintro</b><small>Tik om ze te verwerken</small></span><span class="bdg">${n}</span>${ico("r", 18)}</button>` : ""; };
+
+/* ---------- instellingen: bankkoppeling ---------- */
+function bkInst(){
+  const s = bankSet(), k = S.bank || {}, wacht = s.want && Date.now() - s.want < 24 * 3600e3 && (k.authAt || 0) < s.want;
+  const linkNu = k.authUrl && k.authAt && s.want && k.authAt >= s.want && Date.now() - k.authAt < 50 * 60e3;
+  const codeWacht = s.code && s.code !== k.usedCode;
+  let st;
+  if (!s.enabled) st = `<p><b>Nog niet gekoppeld.</b></p><p class="nt" style="margin-top:4px">Life OS kan je betalingen bij Fintro alleen lezen, nooit geld overschrijven. Het ophalen gebeurt 4 keer per dag door je robot op GitHub, via Enable Banking.</p><div class="bb">${knop('data-bkset="aan"', "Fintro koppelen", "p")}</div>`;
+  else if (codeWacht) st = `<p><b>Goedkeuring ontvangen.</b></p><p class="nt" style="margin-top:4px">Je robot rondt de koppeling binnen ongeveer 5 minuten af. Je krijgt dan een melding.</p>`;
+  else if (linkNu) st = `<p><b>Klaar om goed te keuren bij Fintro.</b></p><p class="nt" style="margin-top:4px">Je gaat naar Fintro, keurt goed met itsme of je kaartlezer en komt dan terug in Life OS.</p><div class="bb"><a class="b p" style="text-decoration:none" href="${esc(k.authUrl)}">Ga naar Fintro</a></div>`;
+  else if (wacht) st = `<p><b>Je link wordt klaargemaakt.</b></p><p class="nt" style="margin-top:4px">Dat duurt tot 5 minuten (soms wat langer als GitHub druk is). Je krijgt een melding, of kijk hier straks opnieuw.</p>`;
+  else if (k.status === "actief") { const nog = k.validUntil ? daysBetween(todayISO(), k.validUntil.slice(0, 10)) : null;
+    st = `<p><b>Fintro is gekoppeld.</b></p><p class="nt" style="margin-top:4px">${(k.accounts || []).map(a => esc(a.name || "Rekening") + (a.iban4 ? " ···" + esc(a.iban4) : "")).join(", ")}${k.validUntil ? `<br>Geldig tot ${dag(k.validUntil.slice(0, 10))}${nog !== null && nog <= 14 ? ` <b class="bad">(nog ${inTotaal(Math.max(0, nog), "dag", "dagen")})</b>` : ""}` : ""}<br>${k.lastOk ? "Laatst opgehaald " + bkTijd(k.lastOk) : "Nog niet opgehaald"}</p><div class="bb">${knop('data-bkset="nu"', "Nu ophalen", "sm")}${knop('data-bkset="opnieuw"', "Opnieuw goedkeuren", "sm")}</div>`; }
+  else st = `<p><b>${k.status === "verlopen" ? "De koppeling is verlopen." : "De koppeling is nog niet klaar."}</b></p><div class="bb">${knop('data-bkset="opnieuw"', "Opnieuw koppelen", "p")}</div>`;
+  const fout = k.error ? `<p class="bad small" role="alert" style="margin-top:10px">${esc(k.error)}</p>` : "";
+  return `<div class="cd pd" style="padding-top:16px">${st}${fout}</div>
+    ${s.enabled ? sectie("Instellingen", `<div class="fs">${veld("Betalingen ophalen vanaf", 'type="date" data-bkstart', s.start)}</div><p class="nt" style="margin-top:0">Oudere betalingen komen niet in je Inbox. Fintro geeft meestal tot 90 dagen terug.</p>${Object.keys(s.rules).length ? `<p class="lbx">Onthouden voorstellen</p><div class="cd">${Object.entries(s.rules).map(([key, r]) => `<div class="rw nx"><span class="mn"><b>${esc(r.naam || bkMooi(key))}</b><small>${esc({uit:"Uitgave", in:"Inkomst", kot:"Kot", mama:"Kot-betaling"}[r.soort] || r.soort)}${r.cat ? " · " + esc(r.cat) : ""}</small></span>${wisKnop(`data-bkregel="${esc(key)}"`, key)}</div>`).join("")}</div>` : ""}<div class="stk">${knop('data-bkset="uit"', "Bankkoppeling uitzetten", "w")}</div>`) : ""}
+    <p class="nt">Om de 90 tot 180 dagen vraagt de bank om opnieuw goed te keuren. Life OS stuurt je een week op voorhand een melding.${isIOS() && isStandalone() ? " Tip: koppel liefst vanop je Mac in de browser waar je in Life OS bent aangemeld. Op de iPhone kom je na Fintro soms in Safari terecht, waar je eerst opnieuw moet aanmelden." : ""}</p>`;
+}
+
+/* ---------- terug van Fintro: ?code=...&state=... ---------- */
+(() => {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (!q.has("code") && !q.has("error")) return;
+    sessionStorage.setItem("lifeos-bankcode", JSON.stringify({code:q.get("code") || "", state:q.get("state") || "", error:q.get("error_description") || q.get("error") || ""}));
+    history.replaceState(null, "", location.pathname + "#instellingen"); UI.inst = "bank";
+  } catch(e) {}
+})();
+function bankNaSnap(){
+  if (backend !== "cloud" || !S.ready) return;
+  let p = null; try { p = JSON.parse(sessionStorage.getItem("lifeos-bankcode") || "null"); } catch(e) {}
+  if (!p) return; sessionStorage.removeItem("lifeos-bankcode");
+  if (p.error || !p.code) return toast("Fintro gaf geen goedkeuring" + (p.error ? " (" + p.error + ")" : "") + ". Probeer opnieuw.");
+  const s = bankSet(); s.code = p.code; s.codeState = p.state; s.enabled = true; persist(["bankset"]);
+  UI.view = "instellingen"; UI.inst = "bank"; render();
+  toast("Goedkeuring ontvangen. Je robot rondt de koppeling binnen 5 minuten af.");
+}
+
+/* ---------- klikken ---------- */
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-bklab],[data-bkdoe],[data-bkterug],[data-bkalles],[data-bkset],[data-bkregel]"); if (!el) return;
+  const d = el.dataset, b = (d.id || d.bkdoe) && bkAlle().find(x => x.id === (d.id || d.bkdoe));
+  if (d.bklab && b) { if (d.bklab === "negeer") return bkBewaar(b, "genegeerd", "Genegeerd", []); if (d.bklab === "mama") return bkBewaar(b, "verwerkt", `Betaling van ${mamaNaam().toLowerCase()} genoteerd bij Kot`, [bkMama(b)]); return bkBlad(b, d.bklab); }
+  if (d.bkdoe && b) { const t = bkTip(b); if (!t) return; if (t.soort === "dubbel") return t.d.length === 1 ? bkBewaar(b, "dubbel", "Gekoppeld aan je eigen invoer, niets dubbel", [{t:t.d[0].t, id:t.d[0].id, m:"link"}]) : bkBlad(b, "dubbel"); return bkDoe(b, t); }
+  if (d.bkterug) return bkTerug(d.bkterug);
+  if ("bkalles" in d) { const l = bkNieuw().map(x => [x, bkTip(x)]).filter(([, t]) => t && t.soort !== "dubbel" && (t.soort === "mama" || t.cat || (t.soort === "terug" && t.ids && t.ids.length)));
+    return confirmBox(`${inTotaal(l.length, "voorstel", "voorstellen")} bevestigen?`, "Bevestigen", () => { const ids = []; l.forEach(([x, t]) => { ids.push(x.id); bkDoeStil(x, t); }); persist(["bankstatus", "kot", "others", ...txNamesFor(...l.map(([x]) => x.date))]); render(); toast(`${inTotaal(ids.length, "betaling", "betalingen")} verwerkt`, () => { ids.forEach(id => bkTerugStil(id)); persist(["bankstatus", "kot", "others", ...txNamesFor(...l.map(([x]) => x.date))]); render(); }); }); }
+  if (d.bkset) { const s = bankSet();
+    if (d.bkset === "aan" || d.bkset === "opnieuw") { s.enabled = true; s.want = Date.now(); persist(["bankset"]); render(); return toast("Je link wordt klaargemaakt. Dat duurt tot 5 minuten."); }
+    if (d.bkset === "nu") { s.fetchNow = Date.now(); persist(["bankset"]); return toast("Je robot haalt binnen 5 minuten op. Banken laten dit maar een paar keer per dag toe."); }
+    if (d.bkset === "uit") return confirmBox("Bankkoppeling uitzetten? Je Inbox en alles wat je al verwerkte, blijft staan.", "Uitzetten", () => { s.enabled = false; s.want = 0; persist(["bankset"]); render(); });
+  }
+  if (d.bkregel) { delete bankSet().rules[d.bkregel]; persist(["bankset"]); render(); return toast("Voorstel vergeten"); }
+});
+document.addEventListener("change", e => { const el = e.target; if (!("bkstart" in el.dataset)) return; if (/^\d{4}-\d{2}-\d{2}$/.test(el.value)) { bankSet().start = el.value; persist(["bankset"]); toast("Opgeslagen"); } });
+/* alle voorstellen in één keer: zelfde werk als bkDoe, zonder blad of melding per stuk */
+function bkDoeStil(b, t){
+  let refs = [], label = "";
+  if (t.soort === "mama") { refs = [bkMama(b)]; label = `Betaling van ${mamaNaam().toLowerCase()} genoteerd bij Kot`; }
+  else if (t.soort === "kot") { refs = [bkKot(b, t.cat)]; label = `Bij Kot gezet (${t.cat})`; }
+  else if (t.soort === "uit" || t.soort === "in") { refs = [bkTx(b, t.soort === "uit" ? "out" : "in", t.cat, t.domain)]; label = `${t.soort === "uit" ? "Uitgave" : "Inkomst"} bewaard bij ${t.cat}`; }
+  else if (t.soort === "terug") { const O = othersData(); refs = t.ids.map(id => { const i = O.items.find(o => o.id === id); i.paid = true; i.paidDate = b.date; return {t:"oth", id, m:"paid"}; }); label = `${t.persoon} betaalde terug`; }
+  bankSt()[b.id] = {st:"verwerkt", label, refs, at:Date.now(), d:b.date, a:b.amount, p:b.party};
+}
+function bkTerugStil(id){ const r = bankSt()[id]; if (!r) return; const K = kotData(), O = othersData();
+  (r.refs || []).forEach(x => { if (x.m === "new") { if (x.t === "tx") S.tx = S.tx.filter(t => t.id !== x.id); if (x.t === "kot") K.items = K.items.filter(i => i.id !== x.id); if (x.t === "pay") K.payments = K.payments.filter(p => p.id !== x.id); if (x.t === "oth") O.items = O.items.filter(i => i.id !== x.id); } if (x.m === "paid") { const i = O.items.find(o => o.id === x.id); if (i) { i.paid = false; i.paidDate = ""; } } });
+  delete bankSt()[id]; }
 
 const startView = () => "overzicht";
 (() => { const h = location.hash.slice(1); UI.view = ROUTES.includes(h) ? h : startView(); UI.wilPlus = h === "toevoegen"; if (location.hash.slice(1) !== UI.view) { try { history.replaceState(null, "", "#" + UI.view); } catch(e) {} } })();

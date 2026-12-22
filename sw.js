@@ -1,5 +1,5 @@
 /* Life OS service worker: offline + meldingen */
-const VERSION = "lifeos-v4";
+const VERSION = "lifeos-v5";
 const SHELL = ["./", "./index.html", "./betaal.html", "./qr.js", "./config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 const CDN = [
   "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",

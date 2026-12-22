@@ -1,0 +1,28 @@
+name: Life OS bank
+# Haalt betalingen van Fintro op via Enable Banking en zet ze in de Inbox van Life OS.
+# Draait elke 5 minuten om een koppeling snel af te ronden, maar haalt betalingen
+# alleen op om 7, 12, 17 en 22 uur (Brussel), net na het koppelen, of als je in de app op "Nu ophalen" tikt.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}      # handmatig starten: Actions, Life OS bank, Run workflow
+concurrency: { group: bank, cancel-in-progress: false }
+jobs:
+  bank:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults: { run: { working-directory: meldingen } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - run: node bank.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ENABLEBANKING_APP_ID: ${{ secrets.ENABLEBANKING_APP_ID }}
+          ENABLEBANKING_KEY: ${{ secrets.ENABLEBANKING_KEY }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          APP_URL: ${{ secrets.APP_URL }}
