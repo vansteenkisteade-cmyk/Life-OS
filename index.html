@@ -1044,7 +1044,7 @@ function buildCSVs(){
     .concat(S.settings.expenseCats.map(c => [c.name, "Uitgave", c.domain, num(c.budget)]));
   const calc = kotCalc(), kc = kotSet().cats;
   const kotRows = [["Week","Van","Tot", ...kc, "Overig","Totaal","Ontvangen","Openstaand","Status"]].concat(calc.sts.map(s => { const c = calc.map[s.id]; const by = {}; c.items.forEach(i => by[i.cat] = (by[i.cat] || 0) + i.amount); const other = Object.keys(by).filter(x => !kc.includes(x)).reduce((a, x) => a + by[x], 0);
-    return ["Week " + weekNrOf(s.weekStart) + " (#" + s.nr + ")", s.weekStart, addDays(s.weekStart, 6), ...kc.map(x => num(by[x] || 0)), num(other), num(c.total), num(c.paid), num(c.due), c.status]; }));
+    return [stNaam(s) + " (#" + s.nr + ")", stWeken(s)[0], addDays(stWeken(s).slice(-1)[0], 6), ...kc.map(x => num(by[x] || 0)), num(other), num(c.total), num(c.paid), num(c.due), c.status]; }));
   const kotItems = [["Omschrijving","Datum","Bedrag","Categorie","Afrekening","Status"]].concat([...kotData().items].sort((a, b) => a.date.localeCompare(b.date)).map(i => [i.desc || i.cat, i.date, num(i.amount), i.cat, i.statementId && calc.map[i.statementId] ? "#" + calc.map[i.statementId].s.nr : "", itemStatus(i, calc)[0]]));
   return {"taken.csv":csv(taken), "transacties.csv":csv(trans), "categorieen.csv":csv(cats), "kot-afrekeningen.csv":csv(kotRows), "kot-items.csv":csv(kotItems), "voorschotten-anderen.csv":csv([["Omschrijving","Persoon","Richting","Datum","Bedrag","Status","Afgehandeld op"]].concat([...othersData().items].sort((a, b) => a.date.localeCompare(b.date)).map(i => [i.desc || (isDebt(i) ? "Schuld" : "Voorschot"), i.person, isDebt(i) ? "Ik moet" : "Te krijgen", i.date, num(i.amount), i.paid ? (isDebt(i) ? "Afgelost" : "Terugbetaald") : "Open", i.paidDate || ""])))};
 }
@@ -1176,6 +1176,14 @@ function kotDue(){
   const n = K.items.filter(i => !i.statementId && !i.excluded && !i.settled && i.date <= we).length;
   return n ? {ws, n} : null;
 }
+
+/* Een rekening kan over meerdere weken gaan: s.weeks = begin van elke week. Rekeningen zonder dat veld
+   (van vroeger) blijven gewoon bij hun ene week. s.weekStart blijft bestaan en is de laatste week. */
+const wekenVan = items => [...new Set(items.map(i => weekStartOf(i.date)))].sort();
+function stWeken(s){ if (!Array.isArray(s.weeks) || !s.weeks.length) return [s.weekStart]; const w = wekenVan(kotData().items.filter(i => i.statementId === s.id)); return w.length ? w : s.weeks; }
+const stNaam = s => wekenNaam(stWeken(s));
+/* de weken die nu aan de beurt zijn: alles wat nog openstaat tot en met de laatste afrekenweek */
+function rekWeken(){ const due = kotDue(), w = wekenVan(kotLos()); return due ? w.filter(x => x <= due.ws) : w.length ? w : [weekStartOf(todayISO())]; }
 
 /* mutaties */
 function kotPersist(){ persist(["kot"]); }
@@ -1323,36 +1331,47 @@ function toKot(id){
 
 /* ---------- afrekening nakijken ---------- */
 function startReview(ws, statementId){
-  const K = kotData();
-  let st = statementId ? K.statements.find(s => s.id === statementId) : null;
-  if (st) ws = st.weekStart;
-  const we = addDays(ws, 6);
-  const checked = new Set(st ? K.items.filter(i => i.statementId === st.id).map(i => i.id) : K.items.filter(i => !i.statementId && !i.excluded && !i.settled && i.date >= ws && i.date <= we).map(i => i.id));
-  UI.kotReview = {ws, statementId: st ? st.id : null, checked, pending: []};
+  const K = kotData(), st = statementId ? K.statements.find(s => s.id === statementId) : null, eigen = st ? K.items.filter(i => i.statementId === st.id) : [];
+  const weeks = st ? (eigen.length ? wekenVan(eigen) : stWeken(st)) : [].concat(ws);
+  const checked = new Set((st ? eigen : K.items.filter(i => !i.statementId && !i.excluded && !i.settled && weeks.includes(weekStartOf(i.date)))).map(i => i.id));
+  UI.kotReview = {weeks, statementId: st ? st.id : null, checked, pending: []};
   UI.view = "kot"; render(); window.scrollTo(0, 0);
 }
+/* wat op deze rekening kan: nog los, of er al op */
+const kanMee = (i, R) => (!i.statementId && !i.settled) || (!!R.statementId && i.statementId === R.statementId);
 function reviewModel(){
-  const R = UI.kotReview, K = kotData(), calc = kotCalc(), we = addDays(R.ws, 6);
+  const R = UI.kotReview, K = kotData(), calc = kotCalc(), opDatum = (a, b) => a.date.localeCompare(b.date);
   const st = R.statementId ? K.statements.find(s => s.id === R.statementId) : null;
-  const weekItems = K.items.filter(i => (i.date >= R.ws && i.date <= we) && ((!i.statementId && !i.settled) || i.statementId === R.statementId));
-  const earlier = K.items.filter(i => i.date < R.ws && ((!i.statementId && !i.settled) || i.statementId === R.statementId));
-  const later = K.items.filter(i => i.date > we && i.statementId === R.statementId && R.statementId);
+  const inWeek = i => R.weeks.includes(weekStartOf(i.date)), mee = K.items.filter(i => kanMee(i, R));
+  const weekItems = mee.filter(inWeek).sort(opDatum), anders = mee.filter(i => !inWeek(i) && (i.excluded || R.checked.has(i.id))).sort(opDatum);
+  const keuze = [...new Set(R.weeks.concat(wekenVan(mee.filter(i => !i.excluded))))].sort().map(ws => ({ws, aan: R.weeks.includes(ws), som: som(mee.filter(i => weekStartOf(i.date) === ws && (R.weeks.includes(ws) ? R.checked.has(i.id) : !i.excluded)))}));
   const sel = K.items.filter(i => R.checked.has(i.id));
   const total = r2(sel.reduce((a, i) => a + i.amount, 0));
   const carried = st ? calc.map[st.id].carried : calc.outstanding;
   const payments = st ? K.payments.filter(p => p.statementId === st.id) : R.pending;
   const paid = r2(payments.reduce((a, p) => a + p.amount, 0));
-  const byCat = {}; sel.forEach(i => byCat[i.cat] = r2((byCat[i.cat] || 0) + i.amount));
-  return {billX: billOf(sel, "extra"), R, st, we, weekItems: weekItems.sort((a,b)=>a.date.localeCompare(b.date)), earlier: earlier.concat(later).sort((a,b)=>a.date.localeCompare(b.date)), sel: sel.sort((a,b)=>a.date.localeCompare(b.date)), total, carried, payments, paid, due: r2(carried + total - paid), byCat, calc};
+  return {R, st, weekItems, anders, keuze, sel, total, carried, payments, paid, due: r2(carried + total - paid), calc};
+}
+/* een week erbij of eraf: haar bonnetjes gaan mee aan of uit, en blijven gewoon open als je de week weglaat */
+function weekWissel(ws){
+  const R = UI.kotReview, l = kotData().items.filter(i => weekStartOf(i.date) === ws && kanMee(i, R));
+  if (R.weeks.includes(ws)) {
+    if (R.weeks.length < 2) return toast("Hou minstens één week over.");
+    R.weeks = R.weeks.filter(x => x !== ws); l.forEach(i => R.checked.delete(i.id));
+  } else { R.weeks = R.weeks.concat(ws).sort(); l.filter(i => !i.excluded).forEach(i => R.checked.add(i.id)); }
+  render();
 }
 
-function applyMembership(st){
-  const K = kotData(), R = UI.kotReview, we = addDays(R.ws, 6);
+function applyMembership(st, nieuw){
+  const K = kotData(), R = UI.kotReview;
   K.items.forEach(i => {
-    const inRange = i.date >= R.ws && i.date <= we;
+    const inRange = R.weeks.includes(weekStartOf(i.date));
     if (R.checked.has(i.id)) { i.statementId = st.id; i.excluded = false; }
-    else if (i.statementId === st.id || (!i.statementId && !i.settled && inRange)) { i.statementId = ""; if (inRange) i.excluded = true; }
+    // bij het aanpassen blijft een bonnetje dat nooit op deze rekening stond gewoon open
+    else if (i.statementId === st.id || (nieuw && !i.statementId && !i.settled && inRange)) { i.statementId = ""; if (inRange) i.excluded = true; }
   });
+  const w = wekenVan(K.items.filter(i => i.statementId === st.id));
+  st.weeks = w.length ? w : [...R.weeks]; st.weekStart = st.weeks[st.weeks.length - 1]; R.weeks = [...st.weeks];
 }
 
 /* ---------- export ---------- */
@@ -1368,7 +1387,8 @@ function billOf(items, part){
 
 function statementDoc(stId){
   const calc = kotCalc(), c = calc.map[stId], k = kotSet();
-  return {id: stId, nr: c.s.nr, ws: c.s.weekStart, we: addDays(c.s.weekStart, 6), wnr: weekNrOf(c.s.weekStart), items: c.items, iban: ibanMooi(k.iban), recipient: k.recipient || "Mama"};
+  const weken = stWeken(c.s);
+  return {id: stId, nr: c.s.nr, weken, ws: weken[0], we: addDays(weken[weken.length - 1], 6), wnr: weken.map(weekNrOf).join("-"), items: c.items, iban: ibanMooi(k.iban), recipient: k.recipient || "Mama"};
 }
 function waNumber(s){
   s = String(s || "").trim(); if (!s) return "";
@@ -1380,13 +1400,15 @@ function waLink(stId, part){
   const n = waNumber(kotSet().phone), txt = encodeURIComponent(billText(statementDoc(stId), part));
   return "https://wa.me/" + (n ? n : "") + "?text=" + txt;
 }
-const billTitle = (d, part) => (part === "extra" ? "Extra" : "Kot") + ` week ${d.wnr} (${shortD(d.ws)}–${shortD(d.we)})`;
-/* één bericht: kotrekening + (indien aanwezig) extra als apart blok */
+const billTitle = (d, part) => (part === "extra" ? "Extra" : "Kot") + ` ${wekenNaam(d.weken).toLowerCase()} (${shortD(d.ws)}–${shortD(d.we)})`;
+/* één bericht: kotrekening (bij meerdere weken een blok per week) + (indien aanwezig) extra als apart blok */
 function billSections(d, part){
   const out = [];
-  if (part !== "extra") { const b = billOf(d.items, "kot"); if (b.n || part === "kot") out.push({key:"kot", title: billTitle(d, "kot"), b, totLabel: "Totaal kot"}); }
+  if (part !== "extra" && d.weken.length > 1) d.weken.forEach(ws => { const b = billOf(d.items.filter(i => weekStartOf(i.date) === ws), "kot"), n = weekNaam(ws).toLowerCase(); if (b.n) out.push({key:"kot", kop: "Kot " + n, title: billTitle({weken:[ws], ws, we: addDays(ws, 6)}, "kot"), b, totLabel: "Totaal " + n}); });
+  else if (part !== "extra") { const b = billOf(d.items, "kot"); if (b.n || part === "kot") out.push({key:"kot", title: billTitle(d, "kot"), b, totLabel: "Totaal kot"}); }
   if (part !== "kot") { const b = billOf(d.items, "extra"); if (b.n) out.push({key:"extra", title: part === "all" && out.length ? "EXTRA (aparte rekening)" : billTitle(d, "extra"), b, totLabel: "Totaal extra"}); }
   if (!out.length) out.push({key:"kot", title: billTitle(d, "kot"), b: billOf(d.items, "kot"), totLabel: "Totaal kot"});
+  out.forEach(s => { if (!s.kop) s.kop = s.key === "extra" ? "Extra" : "Kot"; });
   return out;
 }
 const showGrand = s => s.b.groups.length > 1 || s.key === "kot";
@@ -1637,18 +1659,18 @@ document.addEventListener("click", async e => {
   const R = UI.kotReview; if (!R) return;
   if (a === "add-line") {
     const amt = parseAmount($("#kx-amt").value || ""); if (!(amt > 0)) { toast("Vul een bedrag in voor de extra regel."); return; }
-    const we = addDays(R.ws, 6), t = todayISO();
-    const it = {id:uid(), date: t > we ? we : t < R.ws ? R.ws : t, amount: amt, cat: $("#kx-cat").value, desc: $("#kx-desc").value.trim(), statementId: R.statementId || "", excluded:false};
+    const t = todayISO(), lw = R.weeks[R.weeks.length - 1], we = addDays(lw, 6);
+    const it = {id:uid(), date: R.weeks.includes(weekStartOf(t)) ? t : t > we ? we : lw, amount: amt, cat: $("#kx-cat").value, desc: $("#kx-desc").value.trim(), statementId: R.statementId || "", excluded:false};
     K.items.push(it); R.checked.add(it.id); kotPersist(); return render();
   }
   if (a === "rev-pay") return paymentForm(R.statementId, p => { if (R.statementId) { K.payments.push(p); kotPersist(); } else R.pending.push(p); render(); });
   if (a === "rev-delpay") { if (R.statementId) K.payments = K.payments.filter(p => p.id !== id); else R.pending = R.pending.filter(p => p.id !== id); if (R.statementId) kotPersist(); return render(); }
   if (a === "finalize") {
     const nr = K.statements.reduce((m, s) => Math.max(m, s.nr), 0) + 1;
-    const st = {id:uid(), nr, weekStart:R.ws, createdAt:todayISO()};
-    K.statements.push(st); applyMembership(st);
+    const st = {id:uid(), nr, weekStart:R.weeks[R.weeks.length - 1], createdAt:todayISO()};
+    K.statements.push(st); applyMembership(st, true);
     R.pending.forEach(p => { p.statementId = st.id; K.payments.push(p); });
-    UI.kotReview = {ws:R.ws, statementId:st.id, checked:R.checked, pending:[]};
+    UI.kotReview = {weeks:R.weeks, statementId:st.id, checked:R.checked, pending:[]};
     kotPersist(); render(); return toast(`Rekening ${nr} staat klaar om te versturen`);
   }
   if (a === "save-st") { const st = K.statements.find(s => s.id === R.statementId); if (!st) return; applyMembership(st); kotPersist(); render(); return toast("Afrekening bijgewerkt"); }
@@ -2451,8 +2473,11 @@ function dag(s){
   const n = daysBetween(todayISO(), s); if (n === 0) return "vandaag"; if (n === 1) return "morgen"; if (n === -1) return "gisteren";
   const d = parseISO(s); return `${DAYS[d.getDay()]} ${d.getDate()} ${MSHORT[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? " " + d.getFullYear() : ""}`;
 }
-const weekSpan = ws => { const a = parseISO(ws), b = parseISO(addDays(ws, 6)); return `${a.getDate()} ${MSHORT[a.getMonth()]} – ${b.getDate()} ${MSHORT[b.getMonth()]}`; };
+const weekSpan = (ws, tot = ws) => { const a = parseISO(ws), b = parseISO(addDays(tot, 6)); return `${a.getDate()} ${MSHORT[a.getMonth()]} – ${b.getDate()} ${MSHORT[b.getMonth()]}`; };
 const weekNaam = ws => "Week " + weekNrOf(ws);
+/* meerdere weken: "Week 51 en 52", "Week 50 t/m 52" of met een gat ertussen "Week 48, 50 en 52" */
+const wekenNaam = w => { const n = w.map(weekNrOf), z = n.length; return "Week " + (z < 2 ? n[0] : z > 2 && w.every((x, i) => !i || x === addDays(w[i - 1], 7)) ? `${n[0]} t/m ${n[z - 1]}` : n.slice(0, -1).join(", ") + " en " + n[z - 1]); };
+const wekenSpan = w => weekSpan(w[0], w[w.length - 1]);
 const mamaNaam = () => kotSet().recipient || "Mama";
 const volleNaam = () => stageData().student || "Ade";
 const voornaam = () => volleNaam().trim().split(/\s+/)[0] || "Ade";
@@ -2551,7 +2576,7 @@ function vVandaag(){
     ${knop("data-kiestaak", "Kies uit je taken", "lnk")}</div></section>
   ${laat.length || oud.length ? sectie("Blijven liggen", `<ul class="li cd">${laat.map(x => { const n = -dueInfo(x).n; return `<li data-key="t${x.id}">${vink(`data-toggle="${x.id}"`, false, x.title)}<button type="button" class="mn" data-edit-task="${x.id}"><b>${esc(x.title)}</b><small class="bad">${inTotaal(n, "dag", "dagen")} te laat</small></button>${knop(`data-day="pick" data-id="${x.id}"`, morgen ? "Morgen" : "Vandaag", "sm")}</li>`; }).join("")}${oud.map(i => `<li data-key="d${i.id}">${vink(`data-day="toggle" data-id="${i.id}"`, false, titelVan(i))}<button type="button" class="mn" data-dagitem="${i.id}"><b>${esc(titelVan(i))}</b><small>van ${dag(i.date)}</small></button>${knop(`data-day="today" data-id="${i.id}"`, "Vandaag", "sm")}</li>`).join("")}</ul>`) : ""}
   </div><div>
-  ${bkBanner()}${sectie("Terug te krijgen", `<div class="cd">${naar('data-geld="kot"', "kot", `Kot, van ${esc(mamaNaam().toLowerCase() === "mama" ? "mama" : mamaNaam())}`, due ? `rekening van week ${weekNrOf(due.ws)} staat klaar om te maken` : los.length ? inTotaal(los.length, "bonnetje", "bonnetjes") + " nog niet afgerekend" : "alles afgerekend", `<b>${eur(Math.max(0, kc.open))}</b>`)}${naar('data-geld="anderen"', "men", "Anderen", oi ? esc(wie.slice(0, 2).join(" en ")) + (wie.length > 2 ? " en anderen" : "") + (oo ? `, jij moet nog ${eur(oo)}` : "") : oo ? `jij moet nog ${eur(oo)}` : "alles verrekend", `<b>${eur(oi)}</b>`)}</div>`)}
+  ${bkBanner()}${sectie("Terug te krijgen", `<div class="cd">${naar('data-geld="kot"', "kot", `Kot, van ${esc(mamaNaam().toLowerCase() === "mama" ? "mama" : mamaNaam())}`, due ? `rekening van ${wekenNaam(rekWeken()).toLowerCase()} staat klaar om te maken` : los.length ? inTotaal(los.length, "bonnetje", "bonnetjes") + " nog niet afgerekend" : "alles afgerekend", `<b>${eur(Math.max(0, kc.open))}</b>`)}${naar('data-geld="anderen"', "men", "Anderen", oi ? esc(wie.slice(0, 2).join(" en ")) + (wie.length > 2 ? " en anderen" : "") + (oo ? `, jij moet nog ${eur(oo)}` : "") : oo ? `jij moet nog ${eur(oo)}` : "alles verrekend", `<b>${eur(oi)}</b>`)}</div>`)}
   ${sectie("In het oog", `<div class="cd">${naar('data-geld="mijn"', "geld", "Geld in " + maand(monthKey(t)), `${eur(s.in)} in, ${eur(s.out)} uit`, `<b>${signed(s.net)}</b>`)}${naar('data-nav="stage"', "stage", "Stage", m >= doel ? "je uren zijn rond" : `nog ${hm(doel - m)} te doen`, `<b>${hm(m)}</b>`)}</div>`)}
   </div></div>`;
 }
@@ -2637,13 +2662,13 @@ const betaalRij = (p, act) => `<div class="rw nx" data-key="p${p.id}"><span clas
 function vKot(){
   if (UI.kotReview) return vRekening();
   if (UI.kotTab === "anderen") return vAnderen();
-  const K = kotData(), k = kotSet(), calc = kotCalc(), los = kotLos(), nu = weekStartOf(todayISO()), ws = UI.kotWeek || (UI.kotWeek = nu), we = addDays(ws, 6), due = kotDue();
+  const K = kotData(), k = kotSet(), calc = kotCalc(), los = kotLos(), nu = weekStartOf(todayISO()), ws = UI.kotWeek || (UI.kotWeek = nu), we = addDays(ws, 6), due = kotDue(), rw = rekWeken();
   const wl = K.items.filter(i => i.date >= ws && i.date <= we).sort((a, b) => b.date.localeCompare(a.date)), tel = wl.filter(i => !i.excluded), c = {}; k.cats.forEach(x => c[x] = 0); tel.forEach(i => c[i.cat] = r2((c[i.cat] || 0) + i.amount));
   const pays = [...K.payments].sort((a, b) => b.date.localeCompare(a.date)), yr = todayISO().slice(0, 4), wLos = wl.filter(i => !i.statementId && !i.settled && !i.excluded).length;
   return kop("Geld", "") + geldKeuze("kot") + `<div class="two"><div><section class="hero"><div class="hi"><p class="lb">Nog terug van ${esc(mamaNaam())}</p><p class="big">${eur(Math.max(0, calc.open))}</p><div class="fact"><div><b>${eur(calc.unclaimed)}</b><span>nog niet afgerekend</span></div><div><b>${eur(Math.abs(calc.outstanding))}</b><span>${calc.outstanding < -0.004 ? "te veel ontvangen, gaat mee naar de volgende" : "gevraagd, nog niet betaald"}</span></div></div>
-    <div class="bb">${los.length ? knop("data-rekening", due ? `Rekening week ${weekNrOf(due.ws)} maken` : "Rekening maken", "p") : ""}${knop('data-k="pay"', `${esc(mamaNaam())} betaalde`, los.length ? "p2" : "p")}</div></div></section>
+    <div class="bb">${los.length ? knop("data-rekening", rw.length > 1 ? `Rekening maken, ${rw.length} weken` : due ? `Rekening ${wekenNaam(rw).toLowerCase()} maken` : "Rekening maken", "p") : ""}${knop('data-k="pay"', `${esc(mamaNaam())} betaalde`, los.length ? "p2" : "p")}</div></div></section>
     ${sectie("Snel toevoegen", `<div class="chs wr">${k.favorites.map((f, i) => `<button type="button" class="ch" data-k="fav" data-i="${i}">${esc(f.desc)} <b>${eur(f.amount)}</b></button>`).join("")}<button type="button" class="ch" data-k="add">${ico("plus", 16)}${k.favorites.length ? "Ander bedrag" : "Bonnetje"}</button></div>`)}
-    ${sectie("Rekeningen", calc.sts.length ? `<div class="cd">${[...calc.sts].reverse().map(s => { const m = calc.map[s.id]; return `<button type="button" class="rw" data-k="open-st" data-id="${s.id}"><span class="mn"><b>${weekNaam(s.weekStart)}</b><small>${m.status === "Gedeeltelijk" ? `${eur(m.covered)} van ${eur(m.total)} ontvangen` : `rekening ${s.nr}, ${inTotaal(m.items.length, "bonnetje", "bonnetjes")}`}</small></span><span class="rt"><b>${eur(m.total)}</b><small class="${m.status === "Terugbetaald" ? "good" : ""}">${stStatus(m)}</small></span>${ico("r", 18)}</button>`; }).join("")}</div>` : '<div class="cd em"><p>Nog geen rekeningen.</p></div>')}</div>
+    ${sectie("Rekeningen", calc.sts.length ? `<div class="cd">${[...calc.sts].reverse().map(s => { const m = calc.map[s.id]; return `<button type="button" class="rw" data-k="open-st" data-id="${s.id}"><span class="mn"><b>${stNaam(s)}</b><small>${m.status === "Gedeeltelijk" ? `${eur(m.covered)} van ${eur(m.total)} ontvangen` : `rekening ${s.nr}, ${inTotaal(m.items.length, "bonnetje", "bonnetjes")}`}</small></span><span class="rt"><b>${eur(m.total)}</b><small class="${m.status === "Terugbetaald" ? "good" : ""}">${stStatus(m)}</small></span>${ico("r", 18)}</button>`; }).join("")}</div>` : '<div class="cd em"><p>Nog geen rekeningen.</p></div>')}</div>
   <div>${sectie("Per week", `<div class="cd"><div class="mh in">${icoKnop('data-k="wk" data-n="-1"', "l", "Vorige week")}<b>${weekNaam(ws)}, ${weekSpan(ws)}</b>${icoKnop('data-k="wk" data-n="1"', "r", "Volgende week")}</div><div class="tri">${Object.entries(c).map(([n, v]) => `<div><b>${eur(v)}</b><span>${esc(n)}</span></div>`).join("")}</div>${wl.map(i => kotRij(i, calc)).join("") || '<div class="em"><p>Niets voorgeschoten in deze week.</p></div>'}<div class="tt"><span>Totaal</span><b>${eur(som(tel))}</b></div>${wLos ? `<div class="bb pd">${knop(`data-k="review-week" data-ws="${ws}"`, "Rekening van alleen deze week", "sm")}</div>` : ""}</div>`, ws !== nu ? knop('data-k="wk" data-n="0"', "Deze week", "lnk") : "")}
     ${pays.length ? sectie("Terugbetalingen", `<div class="cd">${pays.slice(0, UI.alleBetalingen ? 999 : 5).map(p => betaalRij(p, "del-pay")).join("")}<div class="tt"><span>Ontvangen in ${yr}</span><b>${eur(som(pays.filter(p => p.date.startsWith(yr))))}</b></div></div>`, pays.length > 5 ? knop("data-allebet", UI.alleBetalingen ? "Minder" : "Alle", "lnk") : "") : ""}</div></div>
   <p class="nt">Voorgeschoten geld telt niet als uitgave en een terugbetaling niet als inkomen.</p>`;
@@ -2651,24 +2676,20 @@ function vKot(){
 
 /* ---------- rekening maken en bekijken ---------- */
 const rekKaart = (d, inhoud = "") => { const secs = billSections(d, "all"), all = r2(secs.reduce((a, s) => a + s.b.total, 0));
-  return `<div class="bill brd"><div class="bh">${logo(38)}<span>${weekNaam(d.ws)}<small>${weekSpan(d.ws)}</small></span><b>${eur(all)}</b></div>${secs.map(s => `<div class="bp"><h3>${s.key === "extra" ? "Extra" : "Kot"}</h3>${s.b.groups.map(g => `${hideHead(s) ? "" : `<h4>${esc(g.cat)}</h4>`}${g.lines.map(l => `<div><span>${esc(l.label)}</span><span>${eur(l.amount)}</span></div>`).join("")}<div class="bt"><span>Totaal ${esc(g.cat.toLowerCase())}</span><b>${eur(g.total)}</b></div>`).join("")}${showGrand(s) ? `<div class="bt"><span>${s.totLabel}</span><b>${eur(s.b.total)}</b></div>` : ""}</div>`).join("")}${secs.length > 1 ? `<div class="bg"><span>Alles samen</span><b>${eur(all)}</b></div>` : ""}</div>${inhoud}`; };
-function nieuweRekening(){
-  const due = kotDue(); startReview(due ? due.ws : weekStartOf(todayISO()), null);
-  // ook wat uit eerdere weken bleef liggen staat al aangevinkt
-  kotLos().filter(i => i.date < UI.kotReview.ws).forEach(i => UI.kotReview.checked.add(i.id)); render();
-}
+  return `<div class="bill brd"><div class="bh">${logo(38)}<span>${wekenNaam(d.weken)}<small>${wekenSpan(d.weken)}</small></span><b>${eur(all)}</b></div>${secs.map(s => `<div class="bp"><h3>${s.kop}</h3>${s.b.groups.map(g => `${hideHead(s) ? "" : `<h4>${esc(g.cat)}</h4>`}${g.lines.map(l => `<div><span>${esc(l.label)}</span><span>${eur(l.amount)}</span></div>`).join("")}<div class="bt"><span>Totaal ${esc(g.cat.toLowerCase())}</span><b>${eur(g.total)}</b></div>`).join("")}${showGrand(s) ? `<div class="bt"><span>${s.totLabel}</span><b>${eur(s.b.total)}</b></div>` : ""}</div>`).join("")}${secs.length > 1 ? `<div class="bg"><span>Alles samen</span><b>${eur(all)}</b></div>` : ""}</div>${inhoud}`; };
+const nieuweRekening = () => startReview(rekWeken(), null);
 function vRekening(){
   const M = reviewModel(), R = M.R, k = kotSet(), st = M.st, c = st && M.calc.map[st.id], terug = ['data-k="back"', "Kot"];
   const rij = i => `<li class="${R.checked.has(i.id) ? "" : "off"}" data-key="r${i.id}">${`<button type="button" class="ck ${R.checked.has(i.id) ? "on" : ""}" data-rvt="${i.id}" aria-pressed="${R.checked.has(i.id)}" aria-label="${esc(i.desc || i.cat)} meenemen">${R.checked.has(i.id) ? ico("ok", 16) : ""}</button>`}<button type="button" class="mn" data-k="edit" data-id="${i.id}"><b>${esc(i.desc || i.cat)}</b><small>${esc(i.cat)}, ${dag(i.date)}</small></button><b class="amt">${eur(i.amount)}</b></li>`;
-  const lijst = () => { const e = M.earlier.filter(i => !i.excluded || R.checked.has(i.id)), x = M.earlier.filter(i => i.excluded && !R.checked.has(i.id));
-    return `${M.weekItems.length ? `<ul class="li cd">${M.weekItems.map(rij).join("")}</ul>` : '<div class="cd em"><p>Geen bonnetjes in deze week.</p></div>'}${e.length ? sectie("Uit andere weken", `<ul class="li cd">${e.map(rij).join("")}</ul>`) : ""}${x.length ? `<details class="fold"><summary>Eerder niet teruggevraagd (${x.length})</summary><ul class="li cd">${x.map(rij).join("")}</ul></details>` : ""}
+  const lijst = () => { const e = M.anders.filter(i => R.checked.has(i.id)), x = M.anders.filter(i => !R.checked.has(i.id)), perWeek = ws => { const l = M.weekItems.filter(i => weekStartOf(i.date) === ws); return l.length ? `<ul class="li cd">${l.map(rij).join("")}</ul>` : '<div class="cd em"><p>Geen bonnetjes in deze week.</p></div>'; };
+    return `${M.keuze.length > 1 ? `<p class="lbx">Welke weken neem je mee?</p><div class="chs wr" role="group" aria-label="Weken op deze rekening">${M.keuze.map(w => `<button type="button" class="ch" data-rvweek="${w.ws}" aria-pressed="${w.aan}">${weekNaam(w.ws)} <b>${eur(w.som)}</b></button>`).join("")}</div>` : ""}${R.weeks.length > 1 ? R.weeks.map(ws => sectie(`${weekNaam(ws)}, ${weekSpan(ws)}`, perWeek(ws))).join("") : perWeek(R.weeks[0])}${e.length ? sectie("Uit andere weken", `<ul class="li cd">${e.map(rij).join("")}</ul>`) : ""}${x.length ? `<details class="fold"><summary>Eerder niet teruggevraagd (${x.length})</summary><ul class="li cd">${x.map(rij).join("")}</ul></details>` : ""}
       <details class="fold"><summary>Extra regel toevoegen</summary><div class="cd"><div class="rij br2"><input id="kx-desc" placeholder="Omschrijving" aria-label="Omschrijving"><select id="kx-cat" aria-label="Categorie">${opties(k.cats, k.cats.includes("Extra") ? "Extra" : k.cats[0])}</select><input id="kx-amt" class="sml" inputmode="decimal" placeholder="€ 0,00" aria-label="Bedrag">${knop('data-k="add-line"', "Voeg toe", "sm")}</div></div></details>`; };
   const sommen = `<div class="cd pd sm3"><div><span>Deze rekening</span><b>${eur(M.total)}</b></div>${Math.abs(M.carried) > 0.004 ? `<div><span>${M.carried < 0 ? "Te veel ontvangen vorige keer" : "Nog open van vorige keren"}</span><b>${eur(M.carried)}</b></div>` : ""}${M.paid ? `<div><span>Al ontvangen</span><b>${eur(-M.paid)}</b></div>` : ""}<div class="bt"><span>Nog te ontvangen</span><b>${eur(M.due)}</b></div></div>`;
   const betaald = sectie("Terugbetalingen", M.payments.length ? `<div class="cd">${M.payments.map(p => betaalRij(p, "rev-delpay")).join("")}</div>` : '<p class="nt" style="margin-top:0">Nog niets ontvangen voor deze rekening.</p>', knop('data-k="rev-pay"', "Toevoegen", "lnk"));
-  if (!st) return kop("Rekening " + weekNaam(R.ws).toLowerCase(), "Klopt alles? Vink uit wat je niet terugvraagt. Tik op een regel om ze aan te passen.", "", terug) + `<div class="two"><div>${lijst()}</div><div>${sommen}<div class="stk">${M.sel.length || M.payments.length ? knop('data-k="finalize"', "Rekening klaarmaken", "p w") : ""}</div>${betaald}</div></div>`;
-  if (R.edit) return kop(`Rekening ${st.nr} aanpassen`, "Vink aan of uit en bewaar.", "", ["data-rvedit", weekNaam(R.ws)]) + `<div class="two"><div>${lijst()}</div><div>${sommen}<div class="stk">${knop('data-k="save-st"', "Wijzigingen bewaren", "p w")}</div></div></div>`;
+  if (!st) return kop("Rekening " + wekenNaam(R.weeks).toLowerCase(), "Klopt alles? Vink uit wat je niet terugvraagt. Tik op een regel om ze aan te passen.", "", terug) + `<div class="two"><div>${lijst()}</div><div>${sommen}<div class="stk">${M.sel.length || M.payments.length ? knop('data-k="finalize"', "Rekening klaarmaken", "p w") : ""}</div>${betaald}</div></div>`;
+  if (R.edit) return kop(`Rekening ${st.nr} aanpassen`, "Vink aan of uit en bewaar.", "", ["data-rvedit", stNaam(st)]) + `<div class="two"><div>${lijst()}</div><div>${sommen}<div class="stk">${knop('data-k="save-st"', "Wijzigingen bewaren", "p w")}</div></div></div>`;
   const over = stOver(c); prebuildBill(st.id);
-  return kop(weekNaam(R.ws), `Rekening ${st.nr}, ${c.status === "Terugbetaald" ? "terugbetaald" : `${eur(c.covered)} van ${eur(c.total)} ontvangen`}`, "", terug) + `<div class="two"><div>${rekKaart(statementDoc(st.id))}</div><div><div class="stk">${knop("data-deel", ico("deel", 20) + "Stuur via WhatsApp", "p w")}${c.untilPaid > 0 ? knop('data-k="mark-paid"', `Volledig terugbetaald (${eur(c.untilPaid)})`, "w") : ""}${knop("data-rvedit", "Rekening aanpassen", "w")}</div>
+  return kop(stNaam(st), `Rekening ${st.nr}, ${c.status === "Terugbetaald" ? "terugbetaald" : `${eur(c.covered)} van ${eur(c.total)} ontvangen`}`, "", terug) + `<div class="two"><div>${rekKaart(statementDoc(st.id))}</div><div><div class="stk">${knop("data-deel", ico("deel", 20) + "Stuur via WhatsApp", "p w")}${c.untilPaid > 0 ? knop('data-k="mark-paid"', `Volledig terugbetaald (${eur(c.untilPaid)})`, "w") : ""}${knop("data-rvedit", "Rekening aanpassen", "w")}</div>
     <div style="margin-top:16px">${sommen}</div>${betaald}
     ${sectie("Andere manieren", `<div class="chs wr"><button type="button" class="ch" data-k="exp" data-f="png" data-part="all">Afbeelding bewaren</button><button type="button" class="ch" data-kopieerbeeld>Kopieer afbeelding</button><button type="button" class="ch" data-k="exp" data-f="pdf" data-part="all">PDF</button></div>`)}
     <details class="fold"><summary>Liever als gewone tekst</summary><div class="cd pd"><pre class="btx">${esc(billText(statementDoc(st.id), "all"))}</pre><div class="bb">${knop('data-k="exp" data-f="txt" data-part="all"', "Kopieer tekst")}<a class="btn" href="${waLink(st.id, "all")}" target="_blank" rel="noopener">WhatsApp</a></div></div></details>
@@ -2819,7 +2840,7 @@ function ibanOK(v){
 const ibanMooi = v => ibanOK(v) ? ibanF(v) : String(v || "").trim();
 const payNaam = () => (kotSet().ibanName || stageData().student || "").trim();
 const payOK = () => !!payNaam() && ibanOK(kotSet().iban);
-function payData(stId){ const c = kotCalc().map[stId]; return {n:payNaam(), i:ibanN(kotSet().iban), b:stOver(c), m:"Kot week " + weekNrOf(c.s.weekStart)}; }
+function payData(stId){ const c = kotCalc().map[stId]; return {n:payNaam(), i:ibanN(kotSet().iban), b:stOver(c), m:"Kot " + stNaam(c.s).toLowerCase()}; }
 /* de gegevens staan na het # en komen dus nooit op een server terecht */
 const payLink = p => new URL("betaal.html", location.href.split("#")[0]).href + "#" + new URLSearchParams({n:p.n, i:p.i, b:p.b.toFixed(2), m:p.m});
 const payQR = p => qrMatrix(epcTekst(p));
@@ -2851,11 +2872,11 @@ function buildPNG(d, part){
     x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
     const g0 = x.createLinearGradient(0, 0, 120, kopH); g0.addColorStop(0, "#22634b"); g0.addColorStop(1, "#0f3b2c"); x.fillStyle = g0; x.fillRect(0, 0, W, kopH);
     x.save(); x.translate(P - 14, 42); x.scale(.86, .86); x.strokeStyle = "#fff"; x.lineWidth = 16; x.lineCap = "round"; x.beginPath(); x.moveTo(28, 20); x.lineTo(28, 65); x.arcTo(28, 78, 41, 78, 13); x.lineTo(77, 78); x.stroke(); x.fillStyle = "#cbb8f7"; x.beginPath(); x.arc(62, 43, 15, 0, 7); x.fill(); x.restore();
-    x.fillStyle = "#fff"; x.font = F(700, 40); L(weekNaam(d.ws), 80, P + 92); x.fillStyle = "#b9d2c5"; x.font = F(500, 27); L(weekSpan(d.ws), 120, P + 92); x.fillStyle = "#fff"; x.font = F(700, 50); R(eur(all), 101);
+    x.fillStyle = "#fff"; x.font = F(700, 40); L(past(wekenNaam(d.weken), 470), 80, P + 92); x.fillStyle = "#b9d2c5"; x.font = F(500, 27); L(wekenSpan(d.weken), 120, P + 92); x.fillStyle = "#fff"; x.font = F(700, 50); R(eur(all), 101);
     let y = kopH + 26;
     secs.forEach((s, si) => {
       if (si) { y += 34; x.fillStyle = "#dcdedd"; x.fillRect(P, y - 8, W - 2 * P, 2); }
-      y += 52; x.fillStyle = "#1a1c1b"; x.font = F(700, 34); L(s.key === "extra" ? "Extra" : "Kot", y); y += 22;
+      y += 52; x.fillStyle = "#1a1c1b"; x.font = F(700, 34); L(s.kop, y); y += 22;
       s.b.groups.forEach(g => {
         if (!hideHead(s)) { y += 50; x.fillStyle = "#5b615e"; x.font = F(600, 27); L(g.cat, y); }
         g.lines.forEach(l => { y += lh; x.fillStyle = "#1a1c1b"; x.font = F(400, 31); if (l.label) L(past(l.label, 520), y); R(eur(l.amount), y); });
@@ -2993,7 +3014,7 @@ function toast(msg, undo, label){
 
 /* ---------- klikken en invoer van 3.0 ---------- */
 document.addEventListener("click", e => {
-  const el = e.target.closest("[data-plus],[data-geld],[data-inst],[data-sd],[data-sw],[data-calopen],[data-nieuwetaak],[data-filter],[data-weerg],[data-fc],[data-fx],[data-kiestaak],[data-dagitem],[data-rekening],[data-rvt],[data-rvedit],[data-deel],[data-kopieerbeeld],[data-allebet],[data-alleafg],[data-herinner],[data-anameer],[data-logboek],[data-stex],[data-stagetaak],[data-ty]");
+  const el = e.target.closest("[data-plus],[data-geld],[data-inst],[data-sd],[data-sw],[data-calopen],[data-nieuwetaak],[data-filter],[data-weerg],[data-fc],[data-fx],[data-kiestaak],[data-dagitem],[data-rekening],[data-rvt],[data-rvweek],[data-rvedit],[data-deel],[data-kopieerbeeld],[data-allebet],[data-alleafg],[data-herinner],[data-anameer],[data-logboek],[data-stex],[data-stagetaak],[data-ty]");
   if (!el) return; const d = el.dataset, R = UI.kotReview, weg = () => window.scrollTo(0, 0);
   if ("plus" in d) return plusBlad();
   if (d.geld) { if (d.geld !== "mijn") UI.kotTab = d.geld === "anderen" ? "anderen" : "mama"; UI.kotReview = null; return go(d.geld === "mijn" ? "financien" : "kot"); }
@@ -3010,6 +3031,7 @@ document.addEventListener("click", e => {
   if (d.dagitem) return dagItemForm(d.dagitem);
   if ("rekening" in d) return nieuweRekening();
   if (d.rvt && R) { R.checked.has(d.rvt) ? R.checked.delete(d.rvt) : R.checked.add(d.rvt); return render(); }
+  if (d.rvweek && R) return weekWissel(d.rvweek);
   if ("rvedit" in d && R) { const aan = !R.edit; startReview(null, R.statementId); UI.kotReview.edit = aan; render(); return weg(); }
   if ("deel" in d && R) { UI.payUrl = ""; return deelBlad(R.statementId); }
   if ("kopieerbeeld" in d && R) return kopieerBeeld(R.statementId);
@@ -3070,7 +3092,7 @@ function bkTip(b){
   const regel = bankSet().rules[bkKey(b.party)];
   if (b.amount > 0) {
     const r = bkKotRek(b), mama = regel && regel.soort === "mama";
-    if (r || mama) return {soort:"mama", why: r ? `Zelfde bedrag als je rekening van ${weekNaam(r.s.weekStart).toLowerCase()}` : `Vorige keer van ${bkMooi(b.party)} koos je dit`};
+    if (r || mama) return {soort:"mama", why: r ? `Zelfde bedrag als je rekening van ${stNaam(r.s).toLowerCase()}` : `Vorige keer van ${bkMooi(b.party)} koos je dit`};
     const p = bkPersoon(b), o = p ? bkOpen(p, false) : [];
     if (o.length) { const een = o.find(i => Math.abs(i.amount - b.amount) < 0.005), tot = som(o); const ids = een ? [een.id] : Math.abs(tot - b.amount) < 0.005 ? o.map(i => i.id) : []; return {soort:"terug", persoon:p, ids, why: `${p} moet je nog ${eur(tot)}${een ? " voor " + (een.desc || "een voorschot") : ""}`}; }
   }
