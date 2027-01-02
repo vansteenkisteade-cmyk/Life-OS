@@ -1,5 +1,5 @@
 /* Life OS service worker: offline + meldingen */
-const VERSION = "lifeos-v8";
+const VERSION = "lifeos-v9";
 const SHELL = ["./", "./index.html", "./betaal.html", "./qr.js", "./groef.html", "./sport.html", "./sport/app.css", "./sport/lifeos.css", "./sport/wolk.js", "./sport/grafiek.js", "./sport/app.js", "./sport/training.js", "./sport/zones.js", "./sport/lettertype.js", "./sport/icoon.svg", "./config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 const CDN = [
   "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
@@ -15,7 +15,7 @@ self.addEventListener("install", e => {
   }).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== "sport-kopie").map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const req = e.request; if (req.method !== "GET") return;

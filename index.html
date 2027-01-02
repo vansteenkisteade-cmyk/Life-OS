@@ -2157,7 +2157,7 @@ function snelAdd(){
 }
 function focusSnel(){ const i = $("#snel-in"); if (i) { i.focus({preventScroll:true}); } }
 
-document.addEventListener("click", e => { if (e.target.closest("[data-logout]")) confirmBox("Uitloggen op dit toestel?", "Uitloggen", async () => { try { localStorage.removeItem(LS_KEY); indexedDB.deleteDatabase("groef"); } catch(x) {} await firebase.auth().signOut(); location.reload(); }); });
+document.addEventListener("click", e => { if (e.target.closest("[data-logout]")) confirmBox("Uitloggen op dit toestel?", "Uitloggen", async () => { try { localStorage.removeItem(LS_KEY); indexedDB.deleteDatabase("groef"); caches.delete("sport-kopie"); } catch(x) {} await firebase.auth().signOut(); location.reload(); }); });
 
 
 document.addEventListener("input", e => { if (e.target.id === "snel-in") { if (!e.target.value.trim()) UI.snelOver = null; snelPreview(); } });

@@ -7,77 +7,107 @@
   const LEEG = (kop, tekst) => ({vandaag: vandaag(), dagen: [], activiteiten: [], drempels: [], zones: [], leeg: [kop, tekst],
     stand: {bezig: false, oura: {gekoppeld: true, gelukt: null}, garmin: {gekoppeld: true, gelukt: null}}});
   const vandaag = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-  const pak = async b => JSON.parse(await new Response(new Blob([b.toUint8Array()]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
-  let gegevens = null, ontvangen = null, map = null, verwerkt = Promise.resolve();
+  const pak = async b => JSON.parse(await new Response(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+  const DB = `https://firestore.googleapis.com/v1/projects/${window.LIFEOS_CONFIG?.firebase?.projectId}/databases/(default)/documents/users/`;
+  const TRAAG = "Je sportgegevens laden niet. Heb je internet? Ik probeer het vanzelf opnieuw.";
+  let gegevens = null, ontvangen = null, user = null, bezig = null, gekeken = 0;
+  const hooguit = (p, ms, tekst) => new Promise((ok, mis) => { const t = setTimeout(() => mis(new Error(tekst)), ms); p.then(ok, mis).finally(() => clearTimeout(t)); });
 
-  const klaar = (async () => {
+  /* Rechtstreeks lezen en schrijven, zonder de Firestore-bibliotheek: die kan blijven hangen als Life OS
+     in een ander venster of in de achtergrond openstaat. Elke vraag krijgt zo een einde of een melding. */
+  async function db(pad, opties = {}, opnieuw) {
+    const token = await hooguit(user.getIdToken(!!opnieuw), 10000, TRAAG);
+    let r;
+    try {
+      r = await fetch(DB + user.uid + "/" + pad, {...opties, cache: "no-store", signal: AbortSignal.timeout(20000),
+        headers: {Authorization: "Bearer " + token, ...(opties.body && {"Content-Type": "application/json"})}});
+    } catch { throw new Error(TRAAG); }
+    if (r.status === 401 && !opnieuw) return db(pad, opties, true);
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error("Je sportgegevens konden niet geladen worden (fout " + r.status + ").");
+    return (await hooguit(r.json(), 20000, TRAAG)).fields || {};
+  }
+
+  /* Kopie op dit toestel, zodat Sport ook zonder internet opent. Uitloggen in Life OS wist ze. */
+  const plek = naam => "./sport/kopie/" + user.uid + "/" + naam;
+  const bewaar = async (naam, v) => { try { await (await caches.open("sport-kopie")).put(plek(naam), new Response(JSON.stringify(v))); } catch { /* dan zonder kopie */ } };
+  const kopie = async naam => { try { return await (await (await caches.open("sport-kopie")).match(plek(naam))).json(); } catch { return null; } };
+  async function lees(naam) {
+    const f = await db("sport/" + naam); if (!f) return null;
+    const v = {gz: f.gz.bytesValue, op: +f.op.integerValue}; bewaar(naam, v); return v;
+  }
+  const toon = async v => { const g = await pak(v.gz); gegevens = g; ontvangen = v.op; };
+
+  async function haal() {
+    if (ontvangen) { const f = await db("sport/data?mask.fieldPaths=op"); if (f && +f.op.integerValue === ontvangen) { gekeken = Date.now(); return; } }
+    const v = await lees("data");
+    if (v) await toon(v);
+    else { ontvangen = null; gegevens = LEEG("Koppel eerst je Mac", "Open Sportdashboard op je Mac, klik op Koppelingen en meld je aan bij Life OS. Daarna verschijnt hier alles vanzelf."); }
+    gekeken = Date.now();
+  }
+  const ververs = () => bezig ??= haal().finally(() => { bezig = null; });
+
+  async function aanmelding() {
     const c = window.LIFEOS_CONFIG;
-    if (!window.firebase || !c?.firebase?.apiKey) throw new Error("Life OS kon niet laden. Heb je internet?");
-    firebase.initializeApp(c.firebase);
-    const db = firebase.firestore();
-    try { await db.enablePersistence({synchronizeTabs: true}); } catch { /* werkt dan zonder offline kopie */ }
-    const user = await new Promise(ok => { const stop = firebase.auth().onAuthStateChanged(u => { stop(); ok(u); }); });
+    if (!window.firebase || !c?.firebase?.apiKey) throw new Error("Life OS kon niet laden. Heb je internet? Herlaad daarna deze pagina.");
+    if (!firebase.apps.length) firebase.initializeApp(c.firebase);
+    let stop = () => {};
+    try { return await hooguit(new Promise((ok, mis) => { stop = firebase.auth().onAuthStateChanged(ok, mis); }), 10000, "Je aanmelding laadt niet. Sluit Life OS volledig en open het opnieuw."); }
+    finally { stop(); }
+  }
+  async function begin() {
+    if (!user) user = await aanmelding();
     if (!user) { gegevens = LEEG("Je bent niet aangemeld", "Ga terug naar Life OS, meld je aan en open Sport opnieuw."); return; }
-    const basis = db.collection("users").doc(user.uid);
-    map = {sport: basis.collection("sport"), vraag: basis.collection("sportvraag")};
-    // Eerst wat op dit toestel staat, tenzij de server er meteen bij is. Daarna blijft het vanzelf bij.
-    await new Promise((ok, mis) => {
-      let uitstel;
-      map.sport.doc("data").onSnapshot({includeMetadataChanges: true}, s => {
-        if (!s.exists && s.metadata.fromCache && navigator.onLine) return;
-        const op = s.exists ? s.data().op : 0;
-        if (op !== ontvangen) {
-          ontvangen = op;
-          verwerkt = (async () => { gegevens = s.exists ? await pak(s.data().gz) : LEEG("Koppel eerst je Mac", "Open Sportdashboard op je Mac, klik op Koppelingen en meld je aan bij Life OS. Daarna verschijnt hier alles vanzelf."); })();
-          verwerkt.catch(mis);
-        }
-        if (!s.metadata.fromCache || !navigator.onLine) { clearTimeout(uitstel); verwerkt.then(ok, mis); } else uitstel ??= setTimeout(() => verwerkt.then(ok, mis), 1500);
-      }, e => mis(new Error("Je sportgegevens konden niet geladen worden (" + e.code + ").")));
-    });
-  })();
-  klaar.catch(() => {});
+    const oud = await kopie("data");
+    if (!oud) return ververs();
+    // Is de server er niet meteen bij, dan eerst wat op dit toestel staat.
+    const net = ververs(); net.catch(() => {});
+    try { await hooguit(net, 2500, TRAAG); } catch (e) { if (!gegevens) await toon(oud); }
+  }
+  let start = null;
+  const klaar = () => start ??= begin().catch(e => { start = null; throw e; });
 
   const alles = () => { const nu = vandaag(); return {...gegevens, vandaag: nu > gegevens.vandaag ? nu : gegevens.vandaag}; };
 
   /* Zet een vraag klaar voor de Mac en wacht op het antwoord. */
   async function viaMac(pad, body, blijf, uit) {
-    const ref = map.vraag.doc(`${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
-    await new Promise((ok, mis) => {
-      let stop = () => {};
-      const einde = (f, x) => { clearTimeout(t); stop(); f(x); };
-      const t = setTimeout(() => { if (!blijf) ref.delete().catch(() => {}); einde(mis, new Error(uit)); }, WACHT);
-      stop = ref.onSnapshot(s => {
-        const v = s.exists && s.data(); if (!v || !v.klaar) return;
-        ref.delete().catch(() => {}); v.fout ? einde(mis, new Error(v.fout)) : einde(ok);
-      }, () => einde(mis, new Error(uit)));
-      ref.set({pad, body: JSON.stringify(body || {}), klaar: false, op: Date.now()}).catch(() => einde(mis, new Error(uit)));
-    });
-    await nieuwste();
-  }
-  /* De Mac antwoordt pas nadat de gegevens verstuurd zijn; wacht tot ze ook hier verwerkt zijn. */
-  async function nieuwste() {
-    const s = await map.sport.doc("data").get();
-    if (s.exists && s.data().op !== ontvangen) { ontvangen = s.data().op; verwerkt = pak(s.data().gz).then(g => { gegevens = g; }); }
-    await verwerkt;
+    const plaats = `sportvraag/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, einde = Date.now() + WACHT;
+    const weg = () => db(plaats, {method: "DELETE"}).catch(() => {});
+    await db(plaats, {method: "PATCH", body: JSON.stringify({fields: {pad: {stringValue: pad}, body: {stringValue: JSON.stringify(body || {})}, klaar: {booleanValue: false}, op: {integerValue: String(Date.now())}}})});
+    while (Date.now() < einde) {
+      await new Promise(ok => setTimeout(ok, 1500));
+      const v = await db(plaats).catch(() => null);
+      if (!v?.klaar?.booleanValue) continue;
+      weg(); if (v.fout?.stringValue) throw new Error(v.fout.stringValue);
+      // De Mac antwoordt pas nadat de gegevens verstuurd zijn.
+      if (bezig) await bezig.catch(() => {});
+      return ververs();
+    }
+    if (!blijf) weg();
+    throw new Error(uit);
   }
 
   async function training(id) {
-    const a = gegevens.activiteiten.find(q => q.id === id), ref = map.sport.doc("t-" + id);
-    let s = await ref.get();
-    if (!s.exists) {
+    const a = gegevens.activiteiten.find(q => q.id === id), naam = "t-" + id;
+    let v;
+    try { v = await lees(naam); } catch (e) { v = await kopie(naam); if (!v) throw e; }
+    if (!v) {
       await viaMac("/api/training/" + id, null, true, "Deze training staat nog niet in Life OS. Je Mac haalt ze op zodra hij aanstaat.");
-      s = await ref.get();
+      v = await lees(naam);
     }
-    const d = await pak(s.data().gz);
+    const d = await pak(v.gz);
     const drempel = [...gegevens.drempels].sort((p, q) => p.van < q.van ? 1 : -1).find(q => q.van <= a.datum) || gegevens.drempels[0] || {};
     return {...d, ftp: drempel.ftp, drempel, training: a};
   }
 
   async function vraag(pad, body) {
-    await klaar; await verwerkt;
+    const b = document.getElementById("bijgewerkt"); if (!gegevens && b) b.textContent = "Laden…";
+    try { await klaar(); } catch (e) { if (b) b.textContent = ""; throw e; }
+    // Elke minuut kijken of je Mac iets nieuws stuurde; lukt dat niet, dan blijft staan wat er staat.
+    if (pad === "/api/stand" && user && !document.hidden && Date.now() - gekeken > 60000) ververs().catch(() => {});
     if (pad === "/api/stand") return alles().stand;
     if (pad === "/api/data") return structuredClone(alles());
-    if (!map) throw new Error("Je bent niet aangemeld in Life OS.");
+    if (!user) throw new Error("Je bent niet aangemeld in Life OS.");
     const m = pad.match(/^\/api\/training\/(\d+)$/); if (m) return training(+m[1]);
     if (pad === "/api/ververs") return viaMac(pad, body, false, UIT + "Nieuwe gegevens komen vanzelf zodra hij aanstaat.");
     if (pad === "/api/drempels" || pad === "/api/zones") return viaMac(pad, body, true, UIT + "Je wijziging staat klaar en wordt verwerkt zodra hij aanstaat.");
