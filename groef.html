@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Groef</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0a0a0a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+@property --h{syntax:"<number>";inherits:true;initial-value:150}
+:root{color-scheme:dark;--bg:#0a0a0a;--pan:#141414;--soft:#232323;--ink:#fff;--mut:#b4b4b4;--line:#2f2f2f;--go:#1fdf64;--bar:var(--go);--h:150;transition:--h 1.2s}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding:8px 8px 104px}
+h1,h2,h3,p{margin:0}h2{font-size:26px;line-height:1.15;font-weight:900;letter-spacing:-.02em}h3{font-size:18px}a{color:var(--go)}
+.scroll{overflow-x:auto;display:flex;gap:8px;scrollbar-width:none}.scroll>*{flex:none}
+button,select,input,.pill{font:inherit;color:inherit;min-height:44px;border-radius:999px;border:0;background:var(--soft);padding:8px 18px}
+select,input{border-radius:10px;padding-inline:14px}button{cursor:pointer;font-weight:700;transition:background .2s,transform .15s}button:active{transform:scale(.97)}
+button:hover{background:#333}.btn,.btn:hover{background:var(--go);color:#000}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[aria-pressed=true],[aria-pressed=true]:hover{background:#fff;color:#000}
+.num{font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.cov{display:block;width:100%;height:100%;object-fit:cover}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{display:grid;grid-template-columns:220px minmax(0,1fr);gap:8px;max-width:1500px;margin:auto}
+#side{position:sticky;top:8px;height:calc(100vh - 112px);background:var(--pan);border-radius:14px;padding:20px 12px;display:flex;flex-direction:column;gap:16px;overflow:auto}
+#logo{display:flex;align-items:center;gap:10px;font-size:25px;font-weight:900;letter-spacing:-.03em;padding-left:10px}#logo svg{width:32px}
+#nav{display:grid;gap:2px}#nav button{display:flex;gap:14px;align-items:center;background:none;color:var(--mut);padding:8px 12px;border-radius:8px;text-align:left}#nav svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#nav button:hover{color:#fff}#nav [aria-current=page]{color:#fff;background:var(--soft)}#nav [aria-current=page] svg{color:var(--go)}#loadtop{margin-top:auto}
+#pane{background:linear-gradient(hsl(var(--h) 62% 34%),hsl(var(--h) 45% 17%) 300px,var(--pan) 680px);border-radius:14px;overflow:clip;min-height:calc(100vh - 112px)}
+.band{padding:clamp(18px,2.6vw,36px) clamp(16px,2.8vw,40px)}
+#hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:28px;align-items:center;padding-bottom:12px}
+#hero h1{font-size:clamp(44px,7.4vw,104px);line-height:.95;letter-spacing:-.045em;font-weight:900;overflow-wrap:anywhere;text-wrap:balance;margin:6px 0 12px}
+#acts{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 26px}#figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+#figs strong{display:block;font-size:clamp(24px,2.8vw,34px);line-height:1.1;font-weight:900;letter-spacing:-.02em}#figs small{font-size:14px;color:#ffffffd0}
+#rec{width:100%;max-width:400px;justify-self:center;filter:drop-shadow(0 18px 30px #0007)}#disc{transform-origin:230px 230px;animation:drop 1.5s cubic-bezier(.16,1,.3,1)}@keyframes drop{from{transform:rotate(-200deg) scale(.86)}}
+#demo{margin-top:16px;font-size:15px;color:#ffffffd0}
+@media(max-width:1080px){#hero{grid-template-columns:minmax(0,1fr) minmax(0,290px)}}
+@media(max-width:860px){body{padding:0 0 164px}#app{display:block}#pane{border-radius:0}#side{position:fixed;z-index:5;inset:auto 0 0;height:64px;border-radius:0;padding:0;background:#0a0a0a;border-top:1px solid var(--line);display:block}#logo,#loadtop{display:none}#nav{display:flex;overflow-x:auto;scrollbar-width:none;height:100%}#nav button{flex:1 0 76px;flex-direction:column;gap:2px;font-size:13px;padding:8px 2px;border-radius:0;align-items:center}#nav [aria-current=page]{background:none}}
+@media(max-width:700px){#hero{grid-template-columns:minmax(0,1fr)}#rec{max-width:320px}}
+</style>
+<div id="app"><aside id="side"><a class="terug" href="./#overzicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Life OS</a><div id="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#1fdf64"/><path d="M16 5a11 11 0 0 1 11 11M16 10a6 6 0 0 1 6 6M5 16a11 11 0 0 0 11 11M10 16a6 6 0 0 0 6 6" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="16" r="2.4"/></svg>Groef</div><nav id="nav" aria-label="Onderdelen"></nav><button class="btn" data-go="data" id="loadtop">Export laden</button></aside>
+<div id="pane"><a class="terug mob" href="./#overzicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Life OS</a><header class="band" id="hero"><div><p id="kick">Jouw nummer 1</p><h1 id="h1">Je luisterleven</h1><p id="peak"></p><div id="acts"><button class="btn" id="goplay">Speel je tijdreis</button><button class="pill" id="goshow" style="background:#0006">Bekijk je show</button></div><div id="figs" class="num"></div><p id="demo"></p></div><svg id="rec" viewBox="-14 0 488 460" role="img" aria-label="Luistertijd per uur en weekdag"></svg></header>
+<style>
+#filt{padding-block:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}#filt button:not([aria-pressed=true]),#cust input{background:#0005}#filt button:not([aria-pressed=true]):hover{background:#000a}
+#cust{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#main{animation:rise .45s cubic-bezier(.16,1,.3,1)}@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:32px}.sec+.sec{margin-top:48px}.head{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:end;margin-bottom:14px}
+.row{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;background:none;padding:8px;border-radius:8px;align-items:center;font-weight:400}.row.img{grid-template-columns:26px 48px minmax(0,1fr) auto}
+.row .ph{width:48px;height:48px;border-radius:5px;overflow:hidden}.row .ph.o{border-radius:50%}button.row:hover{background:#ffffff1c}.row .r{color:var(--mut);font-weight:600}.row .n{font-weight:600;overflow-wrap:anywhere}.row .n small{display:block;font-weight:400;color:var(--mut);font-size:14px}
+.row .v{text-align:right;font-weight:600}.row .v small{display:block;font-weight:400;font-size:13px;color:var(--mut)}.row .b{grid-column:2/-1;height:4px;border-radius:4px;background:var(--bar);transform-origin:left;animation:grow .8s cubic-bezier(.16,1,.3,1)}@keyframes grow{from{transform:scaleX(0)}}
+.chart{display:block;width:100%;height:220px}.chart rect.hit{fill:transparent}.chart .m{transition:fill .2s}.chart g:hover .m{fill:#fff}.chart text{fill:var(--mut);font-size:13px}
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}.recs>div{background:#ffffff12;border-radius:12px;padding:18px}.recs strong{display:block;font-size:30px;line-height:1.15;font-weight:900;letter-spacing:-.02em;overflow-wrap:anywhere}
+.cards{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-10px;padding-bottom:8px}.cards button{flex:0 0 168px;scroll-snap-align:start;background:none;border-radius:10px;padding:10px;text-align:left;font-weight:400}.cards button:hover{background:#ffffff1c}.cards .ph{display:block;aspect-ratio:1;border-radius:8px;overflow:hidden;margin-bottom:10px;box-shadow:0 8px 20px #0006}.cards b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cards small{font-size:14px;color:var(--mut)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;align-items:end}.form label,label.f{display:grid;gap:4px;font-size:14px;font-weight:600}.form select,.form input{width:100%}
+#drop{border:2px dashed #ffffff55;border-radius:16px;padding:32px 20px;text-align:center;background:#0004}#drop.over{border-color:var(--go)}ol,ul{padding-left:22px;max-width:70ch}li{margin:8px 0}.btns{display:flex;gap:8px;flex-wrap:wrap}
+dialog{border:0;border-radius:16px;background:var(--pan);color:var(--ink);width:min(720px,calc(100vw - 24px));max-height:88vh;padding:0;overflow:auto}dialog::backdrop{background:#000b}#dlg .top{padding:24px;display:flex;gap:20px;align-items:end;flex-wrap:wrap}#dlg .top .ph{width:132px;height:132px;border-radius:10px;overflow:hidden;box-shadow:0 10px 28px #0008}#dlg .in{padding:8px 24px 24px}
+#tip{position:fixed;z-index:20;pointer-events:none;background:#fff;color:#000;padding:6px 12px;border-radius:8px;font-size:14px;font-weight:600;max-width:240px;display:none}code{overflow-wrap:anywhere;background:#0008;padding:2px 6px;border-radius:4px}#msg{margin-top:12px;font-weight:600}
+#when{font-size:clamp(40px,8vw,104px);line-height:1;font-weight:900;letter-spacing:-.045em}#race{position:relative;height:600px;margin-top:20px;overflow:hidden}
+.rc{position:absolute;inset:0 0 auto;height:54px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;transition:transform var(--sp) cubic-bezier(.4,0,.2,1),opacity .4s;padding:0;background:none;border-radius:8px;text-align:left}.rc:hover{background:none}.rc .ph{width:48px;height:48px;border-radius:50%;overflow:hidden}
+.rc .tr{position:relative;height:44px;display:block}.rc i{position:absolute;inset:0 auto 0 0;border-radius:6px;transition:width var(--sp) linear}.rc .t{position:relative;display:flex;justify-content:space-between;gap:10px;align-items:center;height:100%;padding:0 12px;text-shadow:0 1px 3px #000a}.rc .t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+<style>
+.terug{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 16px 0 10px;border-radius:999px;color:#fff;text-decoration:none;font-weight:700;align-self:flex-start;background:var(--soft)}.terug svg{width:20px;height:20px}.terug.mob{display:none}
+@media(max-width:860px){.terug.mob{display:inline-flex;position:sticky;z-index:4;top:calc(10px + env(safe-area-inset-top));margin:calc(10px + env(safe-area-inset-top)) 0 0 12px;background:#000a;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}#side .terug{display:none}
+body{padding-bottom:calc(164px + env(safe-area-inset-bottom))}#side{height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}#dock{bottom:calc(64px + env(safe-area-inset-bottom))}}
+#show{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+@media(max-width:480px){#shc{gap:6px;padding:16px 10px}#shc button{flex:1;padding:8px 4px}}
+</style>
+<div class="band" id="filt"><div id="per" class="scroll" role="group" aria-label="Periode"></div><div id="cust" hidden><input type="date" id="d1" aria-label="Van"><span>tot</span><input type="date" id="d2" aria-label="Tot en met"></div><div class="seg scroll" id="met" role="group" aria-label="Meten in"><button data-m="ms">Minuten</button><button data-m="n">Streams</button></div></div>
+<main class="band" id="main"></main></div></div>
+<style>
+#dock{position:fixed;z-index:6;inset:auto 0 0;height:96px;background:#0a0a0a;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center;padding:0 22px}
+#dock button{background:none;padding:8px;width:44px}#dock #play{width:48px;height:48px;background:#fff;color:#000;border-radius:50%;padding:0;display:grid;place-items:center}#dock svg.i{width:22px;height:22px;fill:currentColor;display:block;margin:auto}.ctl{display:flex;gap:4px;align-items:center}
+#wave{position:relative;height:56px}#wave svg{width:100%;height:100%;display:block}#wave input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}#wave:focus-within{outline:3px solid #fff;border-radius:6px}#lab{width:150px;text-align:right;font-weight:700;line-height:1.3}#lab small{display:block;font-weight:400;color:var(--mut);font-size:13px}#dock #spd{width:auto;font-size:14px;color:var(--mut)}
+@media(max-width:860px){#dock{inset:auto 0 64px;height:84px;gap:10px;grid-template-columns:auto minmax(0,1fr) 84px}#lab{width:84px;font-size:14px}#prv,#nxt,#spd{display:none}}
+#show{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;border-radius:0;background:hsl(var(--sh) 70% 38%);transition:background .6s;overflow:hidden}#show[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#prog{display:flex;gap:6px;padding:16px}#prog i{flex:1;height:4px;border-radius:4px;background:#fff5;overflow:hidden}#prog i.d::after,#prog i.c::after{content:"";display:block;height:100%;background:#fff}#prog i.c::after{transform-origin:left;animation:grow 6s linear}#show.hold #prog i.c::after{animation-play-state:paused}
+#sl{display:grid;place-content:center;justify-items:center;text-align:center;padding:16px 24px;gap:18px;overflow:auto}#sl>*{animation:pop .7s cubic-bezier(.16,1,.3,1) both}#sl>:nth-child(2){animation-delay:.15s}#sl>:nth-child(3){animation-delay:.3s}@keyframes pop{from{opacity:0;transform:translateY(40px) scale(.94)}}
+#sl .big{font-size:clamp(52px,13vw,170px);line-height:.92;font-weight:900;letter-spacing:-.05em;overflow-wrap:anywhere;max-width:1100px}#sl p{font-size:clamp(20px,2.6vw,30px);font-weight:600;max-width:36ch;line-height:1.25}#sl .ph{width:min(44vh,70vw);aspect-ratio:1;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px #0007}#sl .rec{width:min(56vh,86vw)}#sl ol{list-style:none;padding:0;margin:0;text-align:left;font-size:clamp(20px,3vw,34px);font-weight:900;letter-spacing:-.02em}#sl .cols{gap:28px 60px}
+#shc{display:flex;justify-content:center;gap:10px;padding:16px}#shc button{background:#0005}
+</style>
+<div id="dock" role="group" aria-label="Tijdreis"><div class="ctl"><button id="prv" aria-label="Vorige maand"><svg class="i" viewBox="0 0 24 24"><path d="M6 5h3v14H6zM20 5v14L10 12z"/></svg></button><button id="play" aria-label="Speel tijdreis af"></button><button id="nxt" aria-label="Volgende maand"><svg class="i" viewBox="0 0 24 24"><path d="M15 5h3v14h-3zM4 5v14l10-7z"/></svg></button></div><div id="wave"><svg id="wv" preserveAspectRatio="none" aria-hidden="true"></svg><input type="range" id="scrub" min="0" value="0" aria-label="Maand in je geschiedenis"></div><div class="ctl"><div id="lab"></div><button id="spd" aria-label="Snelheid">1×</button></div></div>
+<dialog id="dlg" aria-label="Details"></dialog><dialog id="show" aria-label="Jouw show"><div id="prog"></div><div id="sl"></div><div id="shc"><button data-s="-1">Vorige</button><button data-s="p" id="shp">Pauze</button><button data-s="1">Volgende</button><button data-s="x">Sluiten</button></div></dialog><div id="tip"></div>
+<input type="file" id="file" multiple accept=".zip,.json" hidden>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>{
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const nf=new Intl.NumberFormat('nl-BE'),N=x=>nf.format(Math.round(x)),N1=x=>x.toLocaleString('nl-BE',{maximumFractionDigits:1});
+const DN=['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'],MN=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const dt=t=>new Date(t).toLocaleDateString('nl-BE',{day:'numeric',month:'long',year:'numeric'}),tm=t=>new Date(t).toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
+const dur=ms=>ms>=36e5?N1(ms/36e5)+' uur':N(ms/6e4)+' min';
+const MIN=30000,store={get(k){try{return JSON.parse(localStorage.getItem('groef.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('groef.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('groef.'+k)}catch{}}};
+const VIEWS={over:'Overzicht',reis:'Tijdreis',top:'Toplijsten',ritme:'Ritme',records:'Records',analyse:'Analyse',log:'Geschiedenis',data:'Gegevens'};
+const IC={over:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',reis:'M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4',top:'M5 20V10M12 20V4M19 20v-7',ritme:'M2 12h4l3-8 5 16 3-8h5',records:'M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 4 2 5 4 5M16 6h4c0 4-2 5-4 5M12 14v5M8 20h8',analyse:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6',log:'M4 6h16M4 12h16M4 18h10',data:'M12 4v11M7 10l5 5 5-5M4 20h16'};
+/* elke artiest krijgt een vaste kleur, elke titel een eigen patroon */
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0},hue=a=>hash(a)%360;
+function cover(a,s=''){const h=hue(a),q=hash(a+'|'+s),c1=`hsl(${h} 72% 42%)`,c2=`hsl(${(h+35+q%60)%360} 88% 66%)`,c3=`hsl(${h} 65% 17%)`,x=20+q%60,y=20+(q>>6)%60,k=(q>>12)%5;
+  const g=k===0?[46,34,22,10].map((r,i)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${i%2?c3:c2}"/>`).join(''):k===1?[0,1,2,3].map(i=>`<path d="M0 ${30+i*18}Q25 ${10+i*18+q%16} 50 ${30+i*18}T100 ${30+i*18}V100H0z" fill="${[c2,c3,c1,c2][i]}"/>`).join(''):k===2?[0,1,2,3].map(i=>{const X=i%2*50,Y=(i>>1)*50,t=(q>>(14+i))%2;return`<path d="${t?`M${X} ${Y}h50a50 50 0 0 1-50 50z`:`M${X+50} ${Y+50}h-50a50 50 0 0 1 50-50z`}" fill="${i%3?c2:c3}"/>`}).join(''):k===3?`<g transform="rotate(${q%180} 50 50)">${[0,1,2,3,4].map(i=>`<rect x="-30" y="${i*24-10}" width="160" height="${6+i*3}" fill="${i%2?c3:c2}"/>`).join('')}</g>`:`<circle cx="50" cy="${40+q%20}" r="30" fill="${c2}"/><rect y="58" width="100" height="42" fill="${c3}"/><path d="M28 68h44M34 77h32M42 86h16" stroke="${c2}" stroke-width="4"/>`;
+  return`<svg class="cov" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${c1}"/>${g}</svg>`}
+const art=(k,i)=>{const u=pic(k,i),[n,s]=name(k,i);return/^https:\/\//.test(u||'')?`<img class="cov" src="${E(u)}" alt="" loading="lazy">`:k==='ar'?cover(n):cover(s,n)};
+const S={v:'over',rm:'cum',p:'365',d1:'',d2:'',m:'ms',k:'tr',q:'',lim:50,an:{g:'maand',m:'min',q:'',wd:'',h1:0,h2:23,sh:'',min:1,sort:'auto',lim:50},lq:'',...store.get('ui')};
+const ownHost=!/claude|anthropic/i.test(location.hostname)&&/^http/.test(location.protocol);
+
+/* ---------- gegevens: één kolom per veld ---------- */
+// src: 0 uitgebreide export, 1 gewone export (1 jaar), 2 live via de Spotify API
+const blank=()=>({v:1,tr:[],ar:[],al:[],pf:[],cc:[],ts:[],ms:[],t:[],l:[],f:[],p:[],c:[],s:[],art:{},gen:{}});
+let D=blank(),demo=true,ix,R=[];
+function index(){ix={tr:new Map(D.tr.map((x,i)=>[x.k+'\0'+x.a+'\0'+x.n,i])),ar:new Map(D.ar.map((x,i)=>[x,i])),al:new Map(D.al.map((x,i)=>[x.a+'\0'+x.n,i])),pf:new Map(D.pf.map((x,i)=>[x,i])),cc:new Map(D.cc.map((x,i)=>[x,i])),seen:new Set(D.ts.map((x,i)=>x+'|'+D.t[i]+'|'+D.ms[i]))}}
+const id=(m,key,list,val)=>{let i=m.get(key);if(i===undefined){i=list.length;list.push(val);m.set(key,i)}return i};
+function add(o){
+  const a=id(ix.ar,o.artist,D.ar,o.artist),t=id(ix.tr,o.k+'\0'+a+'\0'+o.track,D.tr,{n:o.track,a,k:o.k,u:o.uri||''});
+  if(o.uri&&!D.tr[t].u)D.tr[t].u=o.uri;
+  const key=o.ts+'|'+t+'|'+o.ms;if(ix.seen.has(key))return 0;ix.seen.add(key);
+  D.ts.push(o.ts);D.ms.push(o.ms);D.t.push(t);D.l.push(o.album?id(ix.al,a+'\0'+o.album,D.al,{n:o.album,a}):-1);
+  D.f.push(o.f);D.p.push(id(ix.pf,o.pf,D.pf,o.pf));D.c.push(id(ix.cc,o.cc,D.cc,o.cc));D.s.push(o.s);return 1}
+function plat(p){p=(p||'').toLowerCase();return !p?'Onbekend':/ios|iphone|ipad/.test(p)?'iPhone of iPad':/android/.test(p)&&!/tv|cast/.test(p)?'Android':/web/.test(p)?'Webspeler':/cast|sonos|speaker|tv|partner|alexa|home/.test(p)?'Speaker of tv':/windows/.test(p)?'Windows':/os ?x|mac/.test(p)?'Mac':/linux/.test(p)?'Linux':'Andere'}
+function parse(x){
+  if(x.ts&&'ms_played' in x){
+    const ts=Date.parse(x.ts),book=x.audiobook_title,pod=x.episode_name||book;
+    const track=x.master_metadata_track_name||x.episode_name||x.audiobook_chapter_title||book;if(!track||!ts)return null;
+    return{ts,ms:+x.ms_played||0,track,artist:x.master_metadata_album_artist_name||x.episode_show_name||book||'Onbekend',album:x.master_metadata_album_album_name||'',uri:x.spotify_track_uri||x.spotify_episode_uri||'',k:!x.master_metadata_track_name&&pod?1:0,pf:plat(x.platform),cc:x.conn_country||'?',f:(x.skipped===true||x.reason_end==='fwdbtn'?1:0)|(x.shuffle?2:0)|(x.offline?4:0),s:0}}
+  if(x.endTime&&'msPlayed' in x){const ts=Date.parse(x.endTime.replace(' ','T')+':00Z');
+    const track=x.trackName||x.episodeName;if(!ts||!track)return null;
+    return{ts,ms:+x.msPlayed||0,track,artist:x.artistName||x.podcastName||'Onbekend',album:'',uri:'',k:x.trackName?0:1,pf:'Onbekend',cc:'?',f:0,s:1}}
+  return null}
+function merge(B){B.ts.forEach((ts,i)=>{const t=B.tr[B.t[i]];B._n=(B._n||0)+add({ts,ms:B.ms[i],track:t.n,artist:B.ar[t.a],album:B.l[i]<0?'':B.al[B.l[i]].n,uri:t.u,k:t.k,pf:B.pf[B.p[i]],cc:B.cc[B.c[i]],f:B.f[i],s:B.s[i]===3?2:B.s[i]})});Object.assign(D.art,B.art);Object.assign(D.gen,B.gen);return B._n||0}
+/* bruikbare rijen: bronnen die elkaar overlappen tellen maar één keer */
+function build(){
+  let e0=1/0,e1=-1/0,s1=-1/0;D.ts.forEach((t,i)=>{if(D.s[i]===0){if(t<e0)e0=t;if(t>e1)e1=t}else if(D.s[i]===1&&t>s1)s1=t});
+  const live0=Math.max(e1,s1),dub=new Set;R=[];
+  D.ts.forEach((ts,i)=>{const s=D.s[i];if(s===1&&ts>=e0&&ts<=e1+6e4||s>=2&&ts<=live0+6e4)return;
+    if(s>=2){const q=ts+"|"+D.t[i];if(dub.has(q))return;dub.add(q)}const d=new Date(ts),t=D.t[i];R.push({ts,ms:D.ms[i],t,a:D.tr[t].a,l:D.l[i],k:D.tr[t].k,f:D.f[i],p:D.p[i],c:D.c[i],s,y:d.getFullYear(),mo:d.getMonth(),d:d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate(),h:d.getHours(),w:(d.getDay()+6)%7})});
+  R.sort((a,b)=>a.ts-b.ts);
+  first={tr:new Map,ar:new Map,al:new Map};for(const r of R)if(!r.k&&r.ms>=MIN)for(const k of['tr','ar','al']){const v=r[KF[k]];if(v>=0&&!first[k].has(v))first[k].set(v,r.ts)}
+  frames()}
+const KF={tr:'t',ar:'a',al:'l'};let first;
+
+/* ---------- opslag: je eigen Firebase, met een kopie op dit toestel ----------
+   users/{uid}/muziek, los van taken, geld, kot en stage (die staan in users/{uid}/docs):
+     hist            welke geschiedenis geldt (cur) en welke ervoor (prev)
+     hist-<n>-<i>    de geschiedenis zelf, gezipt en in stukken
+     live-JJJJ-MM    nummers via de koppeling (ook door meldingen/muziek.mjs)
+     spotify, art    de koppeling, en hoezen met genres */
+const idb=new Promise(ok=>{try{const q=indexedDB.open('groef',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
+const dbDo=async(mode,f)=>{const d=await idb;if(!d)return null;return new Promise((ok,no)=>{const x=d.transaction('s',mode),q=f(x.objectStore('s'));x.oncomplete=()=>ok(q.result);x.onerror=x.onabort=()=>no(x.error)})};
+let uid=null,afgemeld=false,KOL=null,hist=null,live={},arts={art:{},gen:{}},spo=null,laden=null,fout='';
+const hier=()=>'kopie:'+(uid||'lokaal'),kopieer=()=>dbDo('readwrite',s=>s.put({hist,live,arts,H:basis()},hier())).then(()=>true).catch(()=>null);
+/* alles behalve wat al in de live-documenten staat */
+function basis(){if(demo)return null;const H={...D,art:{},gen:{}};for(const k of['ts','ms','t','l','f','p','c','s'])H[k]=D[k].filter((_,i)=>D.s[i]!==3);return H}
+const inloggen=()=>new Promise(ok=>{const c=window.LIFEOS_CONFIG;if(!window.firebase||!c?.firebase?.apiKey||/VUL_IN/.test(c.firebase.apiKey))return ok();
+  try{firebase.initializeApp(c.firebase);const db=firebase.firestore();try{db.settings({ignoreUndefinedProperties:true})}catch{}const p=(async()=>{try{await db.enablePersistence({synchronizeTabs:true})}catch{}})();
+    const stop=firebase.auth().onAuthStateChanged(async u=>{stop?.();await p;if(u){uid=u.uid;KOL=db.collection('users').doc(uid).collection('muziek')}else afgemeld=true;ok()})}catch{ok()}});
+const STUK=9e5,LIVE0=()=>({tr:{},p:[]}),maandVan=ts=>new Date(ts).toISOString().slice(0,7),uitDoc=d=>{try{return Object.assign(LIVE0(),JSON.parse(d.j))}catch{return LIVE0()}};
+function zetSamen(H){const leeg=!H?.ts?.length&&!Object.values(live).some(L=>L.p.length);if(leeg){makeDemo();build();return}
+  D=H?{...H,art:{...H.art},gen:{...H.gen}}:blank();demo=false;index();voegLive();build()}
+function voegLive(){let n=0;for(const L of Object.values(live))for(const[ts,u,ms]of L.p){const t=L.tr[u];if(!t)continue;n+=add({ts,ms,track:t[0],artist:t[1],album:t[2],uri:u,k:0,pf:'Onbekend',cc:'?',f:0,s:3});if(t[3]){D.art['tr:'+u]=t[3];if(t[2])D.art['al:'+t[1]+'\0'+t[2]]??=t[3]}}Object.assign(D.art,arts.art);Object.assign(D.gen,arts.gen);return n}
+async function haal(){const k=await dbDo('readonly',s=>s.get(hier())).catch(()=>null);
+  if(k){hist=k.hist;live=k.live||{};arts=k.arts||arts;zetSamen(k.H);render()}
+  if(!KOL){spo=store.get('spotify');return}
+  const m=await KOL.doc('hist').get(),nw=m.exists?m.data():null;let H=k?.H||null;
+  if(!nw?.cur)H=null;else if(k?.hist?.cur?.st!==nw.cur.st||!H){const d=[];for(let i=0;i<nw.cur.n;i++){const x=await KOL.doc(`hist-${nw.cur.st}-${i}`).get();if(!x.exists)throw Error('Een deel van je geschiedenis ontbreekt. Laad je export opnieuw.');d.push(x.data().b.toUint8Array())}
+    const u=new Uint8Array(d.reduce((a,x)=>a+x.length,0));let o=0;for(const x of d){u.set(x,o);o+=x.length}H=JSON.parse(await(await JSZip.loadAsync(u)).file('d.json').async('string'))}
+  hist=nw;let z=0;if(H)for(let i=0;i<H.ts.length;i++)if(H.s[i]<2&&H.ts[i]>z)z=H.ts[i];
+  const I=firebase.firestore.FieldPath.documentId(),q=await KOL.where(I,'>=','live-'+(z?maandVan(z):'0000')).where(I,'<','live-9').get();live={};q.docs.forEach(x=>live[x.id.slice(5)]=uitDoc(x.data()));
+  const a=await KOL.doc('art').get();if(a.exists)arts=JSON.parse(a.data().j);await haalSpo();zetSamen(H);await kopieer()}
+const laad=()=>laden=(async()=>{fout='';try{await haal()}catch(e){fout='Je muziek kon niet volledig geladen worden. '+(e.code==='unavailable'?'Kijk je internet na.':e.message||'');note=fout}})();
+async function bewaarHist(){const st=Date.now().toString(36),H=basis(),cur={st,n:0,rows:H.ts.length,at:Date.now()};
+  if(KOL){if(!navigator.onLine)throw Error('Je bent offline. Probeer opnieuw zodra je internet hebt.');
+    const u=await new JSZip().file('d.json',JSON.stringify(H)).generateAsync({type:'uint8array',compression:'DEFLATE'});cur.n=Math.ceil(u.length/STUK);
+    for(let i=0;i<cur.n;i++){say(`Bewaren, deel ${i+1} van ${cur.n}…`);await KOL.doc(`hist-${st}-${i}`).set({b:firebase.firestore.Blob.fromUint8Array(u.slice(i*STUK,(i+1)*STUK))})}
+    const oud=hist?.prev,nw={cur,prev:hist?.cur||null};await KOL.doc('hist').set(nw);hist=nw;if(oud)for(let i=0;i<oud.n;i++)KOL.doc(`hist-${oud.st}-${i}`).delete().catch(()=>0)}
+  else hist={cur,prev:null};
+  if(!await kopieer()&&!KOL)throw Error('Bewaren in deze browser lukte niet.')}
+async function bewaarArt(){if(KOL)await KOL.doc('art').set({j:JSON.stringify(arts)});await kopieer()}
+async function terugzetten(){try{await KOL.doc('hist').set({cur:hist.prev,prev:hist.cur});await laad();if(!fout)note='De vorige export staat terug.'}catch(e){note='Terugzetten lukte niet. '+e.message}render()}
+async function wisAlles(){try{if(KOL)for(const d of(await KOL.get()).docs)await d.ref.delete();await dbDo('readwrite',s=>s.delete(hier()));store.del('spotify');store.del('kort');hist=null;live={};arts={art:{},gen:{}};spo=null;makeDemo();build();note='Alles gewist.'}catch(e){note='Wissen lukte niet helemaal. Probeer opnieuw met internet aan.'}render()}
+
+/* ---------- voorbeelddata ---------- */
+function makeDemo(){D=blank();index();let z=7;const rnd=()=>(z=(z*16807)%2147483647)/2147483647;
+  const A=['Noordzee FM','Lena Ostrava','Kasseikop','Velvet Tram','Mira Dool','De Lage Landen','Polderkoorts','Juno Parade','Zomeruur','Otis Verlaine','Nachtbus 12','Klein Brabant','Sable Club','Haven 9','Fien & De Maan','Tango Diesel','Blauwe Vinvis','Ravel Court'];
+  const W=['Zilver','Laatste trein','Kust','Halfzeven','Regenjas','Ver weg','Neon','Ochtend','Bakfiets','Driekwart','Zout','Wakker','Rondpunt','Echo','Kermis','Stilte'];
+  const now=Date.now(),hw=[1,.5,.3,.2,.2,.4,1.5,4,5,3,3,3,3.5,3,3,4,6,8,7,5,5,5,4,2];
+  for(let d=820;d>=0;d--){const day=new Date(now-d*864e5);day.setHours(0,0,0,0);const we=day.getDay()%6===0,n=Math.floor((we?14:22)*(.4+rnd()*1.2)*(1+.3*Math.sin(d/40)));
+    for(let i=0;i<n;i++){let h=0;do h=Math.floor(rnd()*24);while(rnd()*8>hw[h]*(we&&h<9?.2:1)*(day.getDay()===5&&h>16?1.5:1));
+      const ai=Math.min(17,Math.floor(Math.pow(rnd(),1.9)*18+Math.sin(d/90)*2+2)%18),ti=Math.floor(Math.pow(rnd(),1.6)*12),skip=rnd()<.14,pod=rnd()<.02,ts=day.getTime()+h*36e5+Math.floor(rnd()*36e5);
+      if(ts>now)continue;
+      add({ts,ms:pod?18e5+Math.floor(rnd()*18e5):skip?Math.floor(rnd()*4e4):15e4+((ai*7+ti*13)%90)*1e3,track:pod?'Aflevering '+(1+Math.floor(rnd()*40)):W[(ai*3+ti)%16]+(ti>7?' (live)':''),artist:pod?'De Kopgroep':A[Math.abs(ai)],album:pod?'':['Eerste plaat','Tweede adem'][ti%2],k:pod?1:0,pf:rnd()<.7?'iPhone of iPad':'Mac',cc:'BE',f:(skip?1:0)|(rnd()<.4?2:0),s:0})}}
+  demo=true}
+
+/* ---------- periode en groeperen ---------- */
+function range(){const z=R.length?R[R.length-1].ts:Date.now();
+  if(S.p==='all')return[R[0]?.ts??0,z+1,null];
+  if(/^y\d+/.test(S.p)){const y=+S.p.slice(1);return[+new Date(y,0,1),+new Date(y+1,0,1),+new Date(y-1,0,1)]}
+  if(S.p==='c'){const a=S.d1?+new Date(S.d1+'T00:00'):R[0]?.ts??0,b=new Date((S.d2||'2999-12-31')+'T00:00');b.setDate(b.getDate()+1);const e=Math.min(+b,z+1);return[a,e,a-(e-a)]}
+  const n=+S.p,e=new Date(z);e.setHours(0,0,0,0);e.setDate(e.getDate()+1);const a=new Date(e);a.setDate(a.getDate()-n);const q=new Date(a);q.setDate(q.getDate()-n);return[+a,+e,+q]}
+let cur=[],prev=[],pods=[],rg;
+function select(){rg=range();cur=[];prev=[];pods=[];for(const r of R){if(r.ts>=rg[0]&&r.ts<rg[1])(r.k?pods:cur).push(r);else if(rg[2]!==null&&r.ts>=rg[2]&&r.ts<rg[0]&&!r.k)prev.push(r)}}
+function group(rows,f){const m=new Map;for(const r of rows){const k=f(r);if(k===-1)continue;let g=m.get(k);if(!g)m.set(k,g={k,ms:0,n:0,all:0,sk:0});g.ms+=r.ms;g.all++;if(r.ms>=MIN)g.n++;if(r.f&1)g.sk++}return[...m.values()]}
+const by=(a,b)=>b[S.m]-a[S.m]||b.ms-a.ms;
+const sum=(rows)=>{let ms=0,n=0;for(const r of rows){ms+=r.ms;if(r.ms>=MIN)n++}return{ms,n}};
+const val=g=>S.m==='ms'?dur(g.ms):N(g.n)+' streams',val2=g=>S.m==='ms'?N(g.n)+' streams':dur(g.ms);
+const name=(k,i)=>k==='tr'?[D.tr[i].n,D.ar[D.tr[i].a]]:k==='al'?[D.al[i].n,D.ar[D.al[i].a]]:[D.ar[i],''];
+const pic=(k,i)=>D.art[k==='ar'?'ar:'+D.ar[i]:k==='al'?'al:'+D.ar[D.al[i].a]+'\0'+D.al[i].n:'tr:'+D.tr[i].u];
+function rows(k,list,o={}){const mx=Math.max(1,...list.map(g=>g[S.m]));
+  return list.map((g,i)=>{const[n,s]=name(k,g.k);let mv='';if(o.pr){const p=o.pr.get(g.k),r=g.r??i+1;mv=p===undefined?'nieuw':p>r?'▲ '+(p-r):p<r?'▼ '+(r-p):'gelijk'}
+    return`<button class="row num img" data-d="${k}" data-i="${g.k}"><span class="r">${g.r??i+1}</span><span class="ph${k==='ar'?' o':''}">${art(k,g.k)}</span><span class="n">${E(n)}${s||mv?`<small>${E([s,mv].filter(Boolean).join(', '))}</small>`:''}</span><span class="v">${val(g)}<small>${val2(g)}</small></span><span class="b" style="width:${Math.max(1,g[S.m]/mx*100)}%"></span></button>`}).join('')||'<p class="mut">Geen muziek in deze periode.</p>'}
+
+/* ---------- grafiek ---------- */
+const charts=new Map,ro=new ResizeObserver(es=>es.forEach(e=>draw(e.target)));
+function chart(elid,pts,fmt){const el=$(elid);charts.set(el,{pts,fmt});ro.observe(el);draw(el)}
+function nice(m){const p=10**Math.floor(Math.log10(m||1));return[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=m)||m}
+function draw(el){const c=charts.get(el);if(!c||!el.isConnected)return;const w=el.clientWidth,h=220,L=46,B=26,T=10,mx=nice(Math.max(1,...c.pts.map(p=>p.v))),n=c.pts.length,bw=(w-L)/n,ev=Math.ceil(n/Math.max(1,Math.floor((w-L)/58)));
+  el.innerHTML=[0,.5,1].map(f=>{const y=T+(h-T-B)*(1-f);return`<line x1="${L}" x2="${w}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${N1(mx*f)}</text>`}).join('')+c.pts.map((p,i)=>{const H=(h-T-B)*p.v/mx,x=L+i*bw,g=bw>5?2:bw>2?.6:0,b=Math.min(bw-g,40),y=h-B-H,rr=Math.min(4,b/2,H),X=x+(bw-b)/2;
+    return`<g data-tip="${E(p.t||p.l)}: ${E(c.fmt(p.v))}"><rect class="hit" x="${x}" y="0" width="${bw}" height="${h-B}"/><path class="m" fill="var(--bar)" d="M${X} ${h-B}V${y+rr}Q${X} ${y} ${X+rr} ${y}H${X+b-rr}Q${X+b} ${y} ${X+b} ${y+rr}V${h-B}Z"/></g>${i%ev===0?`<text x="${x+bw/2}" y="${h-6}" text-anchor="middle">${E(p.l)}</text>`:''}`}).join('')}
+const svg=(i,l)=>`<svg id="${i}" class="chart" role="img" aria-label="${E(l)}"></svg>`;
+function timeline(rs,a,b){const day=(b-a)/864e5<=93,m=new Map;const key=r=>day?r.d:r.y*100+r.mo;for(const r of rs)m.set(key(r),(m.get(key(r))||0)+(S.m==='ms'?r.ms/6e4:r.ms>=MIN?1:0));
+  const out=[],d=new Date(a);d.setHours(0,0,0,0);if(!day)d.setDate(1);const end=Math.min(b,(R[R.length-1]?.ts??b)+1);
+  while(+d<end&&out.length<2000){const k=day?d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate():d.getFullYear()*100+d.getMonth();out.push({l:day?d.getDate()+' '+MN[d.getMonth()]:(b-a)/864e5>400?MN[d.getMonth()]+" '"+String(d.getFullYear()).slice(2):MN[d.getMonth()],t:day?dt(d):MN[d.getMonth()]+' '+d.getFullYear(),v:m.get(k)||0});day?d.setDate(d.getDate()+1):d.setMonth(d.getMonth()+1)}return out}
+const mf=v=>S.m==='ms'?N(v)+' min':N(v)+' streams',unit=()=>S.m==='ms'?'minuten':'streams';
+
+/* ---------- kop met de plaat ---------- */
+function recsvg(){const m=Array.from({length:7},()=>Array(24).fill(0));for(const r of cur)m[r.w][r.h]+=S.m==='ms'?r.ms/6e4:r.ms>=MIN?1:0;
+  let mx=0,pw=0,ph=0;m.forEach((x,w)=>x.forEach((v,h)=>{if(v>mx){mx=v;pw=w;ph=h}}));const P=(r,a)=>{a=(a-90)*Math.PI/180;return(230+r*Math.cos(a)).toFixed(1)+' '+(230+r*Math.sin(a)).toFixed(1)};
+  let s='<g id="disc"><circle cx="230" cy="230" r="206" fill="#080808"/>';
+  m.forEach((x,w)=>{const r0=72+w*18.5,r1=r0+16;x.forEach((v,h)=>{const a=h*15+.5,b=h*15+14.5,q=mx?v/mx:0;s+=`<path data-tip="${DN[w]} ${h}:00 tot ${h+1}:00: ${E(mf(v))}" fill="${v===mx&&mx?'#fff':`color-mix(in oklab,#1fdf64 ${Math.round(3+q*97)}%,#171717)`}" d="M${P(r0,a)}A${r0} ${r0} 0 0 1 ${P(r0,b)}L${P(r1,b)}A${r1} ${r1} 0 0 0 ${P(r1,a)}Z"/>`})});
+  const t=group(cur,r=>r.a).sort(by)[0];if(t)s+=`<clipPath id="lb"><circle cx="230" cy="230" r="62"/></clipPath><g clip-path="url(#lb)">${cover(D.ar[t.k]).replace('class="cov"','x="168" y="168" width="124" height="124"')}</g><circle cx="230" cy="230" r="7" fill="#080808"/>`;s+='</g>';
+  [[0,230,16],[6,452,235],[12,230,455],[18,6,235]].forEach(([h,x,y])=>s+=`<text x="${x}" y="${y}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${h}u</text>`);return{s,mx,pw,ph,t}}
+const pname=()=>S.p==='all'?'aller tijden':S.p==='c'?'je gekozen periode':/^y/.test(S.p)?S.p.slice(1):({28:'de laatste 4 weken',182:'de laatste 6 maanden',365:'de laatste 12 maanden'})[S.p];
+const tint=a=>document.documentElement.style.setProperty('--h',a===undefined?150:hue(D.ar[a]));
+function count(el,to){if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.hidden){el.textContent=N(to);return}const t0=performance.now();(function f(t){const q=Math.min(1,Math.max(0,(t-t0)/900));el.textContent=N(to*(1-(1-q)**3));if(q<1&&el.isConnected)requestAnimationFrame(f)})(t0)}
+function hero(){const{s,mx,pw,ph,t:a}=recsvg();if(S.v!=='reis')tint(a?.k);if(S.v!=='over')return;$('rec').innerHTML=s;
+  const t=sum(cur),p=sum(prev),dl=(a,b)=>rg[2]===null||!b?'':`, ${a>=b?'+':'−'}${N(Math.abs(a-b)/b*100)}%`;
+  $('kick').textContent='Jouw nummer 1 van '+pname();$('h1').textContent=a?D.ar[a.k]:'Stilte';$('peak').textContent=mx?`${val(a)} samen. Je luistert het meest op ${DN[pw]} rond ${ph} uur.`:'Geen muziek in deze periode.';
+  const days=new Set(cur.map(r=>r.d)).size,ua=new Set(cur.map(r=>r.a)).size,ut=new Set(cur.map(r=>r.t)).size,f=[[t.ms/6e4,'minuten'+dl(t.ms,p.ms)],[t.n,'streams'+dl(t.n,p.n)],[ut,'verschillende nummers'],[ua,`artiesten, op ${N(days)} dagen`]];
+  $('figs').innerHTML=f.map(x=>`<div><strong></strong><small>${x[1]}</small></div>`).join('');$('figs').querySelectorAll('strong').forEach((e,i)=>count(e,f[i][0]));
+  $('demo').textContent=(!klaar&&demo?'Je muziek wordt geladen, tot dan zie je voorbeelddata. ':fout?fout+' ':demo?'Dit is verzonnen voorbeelddata tot je je export laadt. ':verlopen()||gekoppeld()&&eind()-Date.now()<14*864e5?'Je Spotify-koppeling loopt af. Vernieuw ze bij Gegevens. ':'')+'De plaat toont je week: binnenste ring is maandag, buitenste zondag, wit is je piekuur.'}
+
+/* ---------- onderdelen ---------- */
+const head=(t,x='')=>`<div class="head"><h2>${t}</h2>${x}</div>`;
+const V={
+reis(){$('main').innerHTML=`<div class="head"><div id="when" class="num"></div><div class="seg scroll"><button data-rm="cum" aria-pressed="${S.rm==='cum'}">Opgeteld</button><button data-rm="mnd" aria-pressed="${S.rm==='mnd'}">Per maand</button></div></div><p id="wsub"></p><div id="race"></div>`;els.clear();frame()},
+over(){const T=k=>group(cur,r=>r[KF[k]]).sort(by).slice(0,5);
+  const nw=[...first.ar].filter(([,t])=>t>=rg[0]&&t<rg[1]).length;
+  const ge=genres();
+  $('main').innerHTML=`<section class="sec">${head('Luistertijd in '+unit(),`<span class="mut">${dt(rg[0])} tot ${dt(Math.min(rg[1]-1,R[R.length-1]?.ts??0))}</span>`)}${svg('c1','Verloop')}</section><section class="sec cols"><div>${head('Artiesten')}${rows('ar',T('ar'))}</div><div>${head('Nummers')}${rows('tr',T('tr'))}</div><div>${head('Albums')}${rows('al',T('al'))}</div></section>${ge.length?`<section class="sec">${head('Genres')}${ge.slice(0,10).map(g=>plain(g.k,g[S.m],ge[0][S.m],val(g))).join('')}<p class="mut">Een artiest kan in meerdere genres meetellen.</p></section>`:''}<section class="sec">${head('Artiest van de maand')}<div class="cards">${monthly()}</div></section><section class="sec recs"><div><strong class="num">${N(nw)}</strong>artiesten hoorde je voor het eerst</div><div><strong class="num">${dur(sum(pods).ms)}</strong>podcasts en luisterboeken, niet meegeteld bij muziek</div></section>`;
+  chart('c1',timeline(cur,rg[0],rg[1]),mf)},
+top(){const k=S.k,pr=rg[2]!==null&&prev.length?new Map(group(prev,r=>r[KF[k]]).sort(by).map((g,i)=>[g.k,i+1])):null;
+  $('main').innerHTML=head(({tr:'Nummers',ar:'Artiesten',al:'Albums',po:'Podcasts'})[k],`<div class="seg scroll">${[['tr','Nummers'],['ar','Artiesten'],['al','Albums'],['po','Podcasts']].map(x=>`<button data-k="${x[0]}" aria-pressed="${x[0]===k}">${x[1]}</button>`).join('')}</div>`)+`<label class="f">Zoeken<input id="tq" type="search" value="${E(S.q)}" placeholder="Titel of artiest"></label><div id="tl" style="margin-top:12px"></div>`;
+  const all=k==='po'?group(pods,r=>r.a).sort(by):group(cur,r=>r[KF[k]]).sort(by);all.forEach((g,i)=>g.r=i+1);
+  listTop=()=>{const q=S.q.toLowerCase(),f=q?all.filter(g=>name(k==='po'?'ar':k,g.k).join(' ').toLowerCase().includes(q)):all;
+    $('tl').innerHTML=rows(k==='po'?'ar':k,f.slice(0,S.lim),{pr})+(f.length>S.lim?`<button data-more="1" style="margin-top:12px">Toon meer (${N(f.length-S.lim)})</button>`:'')};listTop()},
+ritme(){const u=r=>S.m==='ms'?r.ms/6e4:r.ms>=MIN?1:0,H=Array(24).fill(0),W=Array(7).fill(0),M=Array(12).fill(0);let sh=0,sk=0,of=0;for(const r of cur){H[r.h]+=u(r);W[r.w]+=u(r);M[r.mo]+=u(r);if(r.f&2)sh++;if(r.f&1)sk++;if(r.f&4)of++}
+  const pf=group(cur,r=>r.p).sort(by),pc=x=>cur.length?N1(x/cur.length*100)+'%':'0%';
+  $('main').innerHTML=`<section class="sec">${head('Per uur van de dag')}${svg('c1','Per uur')}</section><section class="sec cols"><div>${head('Per weekdag')}${svg('c2','Per weekdag')}</div><div>${head('Per maand van het jaar')}${svg('c3','Per maand')}</div></section><section class="sec recs num"><div><strong>${pc(sk)}</strong>overgeslagen</div><div><strong>${pc(sh)}</strong>in shuffle</div><div><strong>${pc(of)}</strong>offline</div></section><section class="sec">${head('Toestellen')}${pf.map(g=>plain(D.pf[g.k],g[S.m],pf[0][S.m],val(g))).join('')}</section>`;
+  chart('c1',H.map((v,i)=>({l:i+'u',t:i+':00 tot '+(i+1)+':00',v})),mf);chart('c2',W.map((v,i)=>({l:DN[i].slice(0,2),t:DN[i],v})),mf);chart('c3',M.map((v,i)=>({l:MN[i],v})),mf)},
+records(){if(!cur.length){$('main').innerHTML='<p>Geen muziek in deze periode.</p>';return}
+  const d=group(cur,r=>r.d).sort((a,b)=>b.ms-a.ms),kd=k=>new Date(Math.floor(k/1e4),Math.floor(k/100)%100-1,k%100),days=[...new Set(cur.filter(r=>r.ms>=MIN).map(r=>r.d))].sort((a,b)=>a-b);
+  let st=0,best=0,be=0,pd=0;for(const k of days){const t=kd(k);st=pd&&Math.round((t-pd)/864e5)===1?st+1:1;if(st>best){best=st;be=t}pd=t}
+  const rep=f=>group(cur.filter(r=>r.ms>=MIN),r=>r.d+'|'+f(r)).sort((a,b)=>b.n-a.n)[0],r1=rep(r=>r.t),r2=rep(r=>r.a);
+  let sm=0,ss=0,sl=0,bs=0,bt=0;for(const r of cur){const b=r.ts-r.ms;if(b-sl>12e5){sm=0;ss=b}sm+=r.ms;sl=r.ts;if(sm>bs){bs=sm;bt=ss}}
+  const mo=new Map;for(const r of cur)if(r.ms>=MIN){const k=r.a;(mo.get(k)||mo.set(k,new Set).get(k)).add(r.y*12+r.mo)}const ly=[...mo].sort((a,b)=>b[1].size-a[1].size)[0];
+  const card=(b,t,s)=>`<div><strong class="num">${E(b)}</strong><b>${E(t)}</b><br><span class="mut">${E(s)}</span></div>`,out=[card(dur(d[0].ms),'Drukste dag',dt(kd(d[0].k))),card(dur(bs),'Langste luistersessie',`begonnen op ${dt(bt)} om ${tm(bt)}, pauzes korter dan 20 min`)];
+  if(best)out.push(card(N(best)+(best===1?' dag':' dagen'),'Langste reeks op rij','tot en met '+dt(be)));
+  if(r1){const[a,b]=r1.k.split('|');out.push(card(r1.n+' keer',`${D.tr[b].n} van ${D.ar[D.tr[b].a]}`,'op één dag, '+dt(kd(+a))))}
+  if(r2){const[a,b]=r2.k.split('|');out.push(card(r2.n+' streams',D.ar[b],'op één dag, '+dt(kd(+a))))}
+  if(ly)out.push(card(ly[1].size+(ly[1].size===1?' maand':' maanden'),D.ar[ly[0]],'trouwste artiest: in de meeste maanden gedraaid'));
+  let c=0;const ms=[];for(const r of R)if(!r.k&&r.ms>=MIN){c++;if([1,100,1e3,5e3].includes(c)||c%1e4===0)ms.push([c,r])}
+  $('main').innerHTML=`<section class="sec">${head('Records in deze periode')}<div class="recs">${out.join('')}</div></section><section class="sec">${head('Mijlpalen sinds je eerste stream')}${ms.map(([c,r])=>`<button class="row num" style="grid-template-columns:90px minmax(0,1fr) auto" data-d="tr" data-i="${r.t}"><span class="r">${N(c)}e</span><span class="n">${E(D.tr[r.t].n)}<small>${E(D.ar[r.a])}</small></span><span class="v"><small>${dt(r.ts)}</small></span></button>`).join('')}</section>`},
+analyse(){const a=S.an,o=(l,v)=>l.map(x=>`<option value="${x[0]}"${String(x[0])===String(v)?' selected':''}>${x[1]}</option>`).join(''),hr=Array.from({length:24},(_,i)=>[i,i+':00']);
+  $('main').innerHTML=head('Stel je eigen analyse samen')+`<div class="scroll" style="margin-bottom:16px">${PRE.map((p,i)=>`<button data-pre="${i}">${p[0]}</button>`).join('')}</div><div class="form">
+  <label>Groepeer op<select id="a-g">${o(Object.entries(G).map(([k,x])=>[k,x[0]]),a.g)}</select></label><label>Meet<select id="a-m">${o(Object.entries(M).map(([k,x])=>[k,x[0]]),a.m)}</select></label>
+  <label>Titel, artiest of album bevat<input id="a-q" value="${E(a.q)}"></label><label>Dagen<select id="a-wd">${o([['','Alle dagen'],['w','Weekdagen'],['e','Weekend'],...DN.map((d,i)=>[i,d])],a.wd)}</select></label>
+  <label>Van uur<select id="a-h1">${o(hr,a.h1)}</select></label><label>Tot en met uur<select id="a-h2">${o(hr,a.h2)}</select></label>
+  <label>Shuffle<select id="a-sh">${o([['','Aan of uit'],['1','Aan'],['0','Uit']],a.sh)}</select></label><label>Minstens zoveel keer gestart<input id="a-min" type="number" min="1" value="${E(a.min)}"></label>
+  <label>Volgorde<select id="a-sort">${o([['auto','Automatisch'],['hoog','Hoog naar laag'],['laag','Laag naar hoog']],a.sort)}</select></label></div><div id="ares" style="margin-top:28px"></div>`;runA()},
+log(){$('main').innerHTML=head('Alles wat je draaide')+`<label class="f">Zoeken<input id="lq" type="search" value="${E(S.lq)}" placeholder="Titel of artiest"></label><div id="ll" style="margin-top:12px"></div>`;
+  const all=[...cur,...pods].sort((a,b)=>b.ts-a.ts);listLog=()=>{const q=S.lq.toLowerCase(),f=q?all.filter(r=>(D.tr[r.t].n+' '+D.ar[r.a]).toLowerCase().includes(q)):all;let d=0;
+    $('ll').innerHTML=`<p class="mut">${N(f.length)} keer gestart</p>`+f.slice(0,S.lim).map(r=>(r.d!==d?(d=r.d,`<h3 style="margin:20px 0 6px">${DN[r.w]} ${dt(r.ts)}</h3>`):'')+`<button class="row num" style="grid-template-columns:54px minmax(0,1fr) auto" data-d="${r.k?'ar':'tr'}" data-i="${r.k?r.a:r.t}"><span class="r">${tm(r.ts)}</span><span class="n">${E(D.tr[r.t].n)}<small>${E(D.ar[r.a])}</small></span><span class="v">${Math.floor(r.ms/6e4)}:${String(Math.floor(r.ms/1e3)%60).padStart(2,'0')}<small>${r.f&1?'overgeslagen':''}</small></span></button>`).join('')+(f.length>S.lim?'<button data-more="1" style="margin-top:12px">Toon meer</button>':'')};listLog()},
+data(){const n=[0,0,0];D.s.forEach(s=>n[Math.min(s,2)]++);
+  $('main').innerHTML=`<section class="sec">${head('Laad je Spotify-export')}<div id="drop"><p style="margin-bottom:14px">Sleep je zip of JSON-bestanden hierheen. Een nieuwere export kan er gewoon bij: dubbels tellen niet mee.</p><button class="btn" id="pick">Bestanden kiezen</button><p id="msg" role="status">${E(note)}</p></div><p class="mut" style="margin-top:12px;max-width:70ch">${KOL?'Je geschiedenis wordt bewaard in je eigen Firebase, zoals de rest van Life OS. Zo zie je op al je toestellen hetzelfde.':'Je geschiedenis wordt alleen in deze browser bewaard.'} IP-adressen uit de export worden weggegooid. ${demo?'':`Nu geladen: ${N(n[0])} rijen uit de uitgebreide export, ${N(n[1])} uit de gewone export, ${N(n[2])} live.`}</p></section>
+  <section class="sec cols"><div>${head('Zo vraag je hem aan')}<ol><li>Ga naar <a href="https://www.spotify.com/account/privacy/">spotify.com/account/privacy</a> en log in.</li><li>Vink <b>uitgebreide streaminggeschiedenis</b> aan. Die gaat terug tot je eerste dag; de gewone accountgegevens bevatten alleen het laatste jaar.</li><li>Bevestig via de mail die Spotify stuurt en wacht op de downloadlink.</li><li>Laad de zip hier, uitpakken hoeft niet.</li></ol></div>
+  <div>${head('Bewaren')}<p style="margin-bottom:14px">De back-up van je muziek staat los van de gewone back-up van Life OS. Terugzetten doe je door het bestand hiernaast te laden.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${demo?'<span class="mut">Beschikbaar zodra je eigen data geladen is.</span>':'<button id="bak">Back-up downloaden</button><button id="csvall">Alles als CSV</button>'+(KOL&&hist?.prev?'<button id="vorig">Vorige export terugzetten</button>':'')+'<button id="wipe">Alles wissen</button>'}</div></div></section>
+  ${koppelvak()}`}
+};
+let note='',listTop,listLog;
+const plain=(n,v,mx,t)=>`<div class="row num" style="grid-template-columns:minmax(0,1fr) auto"><span class="n">${E(n)}</span><span class="v">${E(t)}</span><span class="b" style="grid-column:1/-1;width:${Math.max(.5,mx?v/mx*100:0)}%"></span></div>`;
+function genres(){const m=new Map;for(const g of group(cur,r=>r.a))for(const x of D.gen[D.ar[g.k]]||[]){const o=m.get(x)||{k:x,ms:0,n:0};o.ms+=g.ms;o.n+=g.n;m.set(x,o)}return[...m.values()].sort(by)}
+function monthly(){const m=new Map;for(const g of group(cur,r=>(r.y*100+r.mo)+'|'+r.a)){const[k,a]=g.k.split('|'),o=m.get(k);if(!o||g[S.m]>o[S.m])m.set(k,{...g,a})}
+  return[...m].sort((a,b)=>b[0]-a[0]).slice(0,12).map(([k,g])=>`<button data-d="ar" data-i="${g.a}"><span class="ph">${art('ar',+g.a)}</span><b>${E(D.ar[g.a])}</b><small>${MN[k%100]} ${Math.floor(k/100)}<br>${val(g)}</small></button>`).join('')}
+
+/* ---------- tijdreis: artiesten halen elkaar in ---------- */
+let FR=[],T={i:0,on:0,sp:1},els=new Map;const PL='<svg class="i" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',PA='<svg class="i" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+function frames(){FR=[];const m=new Map;for(const r of R){if(r.k)continue;const k=r.y*12+r.mo;let f=m.get(k);if(!f)m.set(k,f={ms:0,n:0,A:new Map});let a=f.A.get(r.a);if(!a)f.A.set(r.a,a={k:r.a,ms:0,n:0});f.ms+=r.ms;a.ms+=r.ms;if(r.ms>=MIN){a.n++;f.n++}}
+  const ks=[...m.keys()];if(ks.length){const hi=Math.max(...ks);for(let k=Math.min(...ks);k<=hi;k++)FR.push({k,l:MN[k%12]+' '+Math.floor(k/12),...(m.get(k)||{ms:0,n:0,A:new Map})})}
+  T.i=FR.length-1;$('scrub').max=Math.max(0,FR.length-1);$('dock').style.display=FR.length?'':'none'}
+function wave(){const mx=Math.max(1,...FR.map(f=>f[S.m])),n=FR.length;$('wv').setAttribute('viewBox',`0 0 ${n*4} 56`);$('wv').innerHTML=FR.map((f,i)=>{const h=Math.max(3,f[S.m]/mx*50);return`<rect x="${i*4+.6}" y="${28-h/2}" width="2.8" height="${h}" rx="${n<60?.8:.4}"/>`}).join('');head2()}
+function head2(){const f=FR[T.i];if(!f)return;$('scrub').value=T.i;$('scrub').setAttribute('aria-valuetext',f.l);[...$('wv').children].forEach((e,i)=>e.setAttribute('fill',i===T.i?'#fff':i<T.i?'#1fdf64':'#4a4a4a'));$('lab').innerHTML=`${f.l}<small>${val(f)}</small>`;$('play').innerHTML=T.on?PA:PL;$('play').setAttribute('aria-label',T.on?'Pauzeer':'Speel tijdreis af')}
+function frame(){head2();const f=FR[T.i],box=$('race');if(!f||!box)return;let l;if(S.rm==='cum'){const m=new Map;for(let i=0;i<=T.i;i++)for(const a of FR[i].A.values()){const o=m.get(a.k)||{k:a.k,ms:0,n:0};o.ms+=a.ms;o.n+=a.n;m.set(a.k,o)}l=[...m.values()]}else l=[...f.A.values()];
+  l=l.sort(by).slice(0,10);const mx=Math.max(1,l[0]?.[S.m]||0);document.documentElement.style.setProperty('--sp',(T.on?900/T.sp:450)+'ms');
+  $('when').textContent=f.l;$('wsub').textContent=l.length?(S.rm==='cum'?'Totaal tot en met deze maand, ':'Alleen deze maand, ')+'gemeten in '+unit()+'.':'In deze maand luisterde je niets.';tint(l[0]?.k);
+  const keep=new Set(l.map(g=>g.k));for(const[k,e]of els)if(!keep.has(k)){e.style.opacity=0;e.style.transform='translateY(620px)';els.delete(k);setTimeout(()=>e.remove(),700)}
+  l.forEach((g,i)=>{let e=els.get(g.k);if(!e){e=document.createElement('button');e.className='rc';e.dataset.d='ar';e.dataset.i=g.k;const h=hue(D.ar[g.k]);e.innerHTML=`<span class="ph">${art('ar',g.k)}</span><span class="tr"><i style="width:0;background:linear-gradient(90deg,hsl(${h} 70% 30%),hsl(${h} 75% 46%))"></i><span class="t"><b></b><span class="num"></span></span></span>`;e.querySelector('b').textContent=D.ar[g.k];e.style.transform='translateY(620px)';e.style.opacity=0;box.append(e);els.set(g.k,e);e.offsetWidth}
+    e.style.transform=`translateY(${i*60}px)`;e.style.opacity=1;e.querySelector('i').style.width=Math.max(1,g[S.m]/mx*100)+'%';e.querySelector('.num').textContent=val(g)})}
+function halt(){clearTimeout(T.on);T.on=0;head2()}
+function step(){if(S.v!=='reis'||$('dlg').open||$('show').open||T.i>=FR.length-1)return halt();T.i++;T.on=setTimeout(step,900/T.sp);frame()}
+function toggle(){if(T.on)return halt();if(S.v!=='reis'){S.v='reis';render();scrollTo(0,0)}if(T.i>=FR.length-1)T.i=0;T.on=setTimeout(step,500);frame()}
+const seek=i=>{T.i=Math.max(0,Math.min(FR.length-1,i));if(S.v!=='reis'){S.v='reis';render();scrollTo(0,0)}else frame()};
+
+/* ---------- show ---------- */
+let SH=[],si=0;
+function show(){halt();if(!cur.length)return;const t=sum(cur),a=group(cur,r=>r.a).sort(by),n=group(cur,r=>r.t).sort(by),d=group(cur,r=>r.d).sort((x,y)=>y.ms-x.ms)[0],rc=recsvg(),top=(l,k)=>`<ol>${l.slice(0,5).map((g,i)=>`<li>${i+1}. ${E(name(k,g.k)[0])}</li>`).join('')}</ol>`,dd=new Date(Math.floor(d.k/1e4),Math.floor(d.k/100)%100-1,d.k%100),h=hue(D.ar[a[0].k]),n1=D.tr[n[0].k];
+  SH=[[150,`<p>In ${pname()==='aller tijden'?'al die tijd':E(pname())} luisterde je</p><div class="big num" data-c="${Math.round(t.ms/6e4)}">0</div><p>minuten muziek, of ${N1(t.ms/864e5)} dagen non-stop</p>`],[h,`<div class="ph">${art('ar',a[0].k)}</div><div class="big">${E(D.ar[a[0].k])}</div><p>stond op 1, met ${val(a[0])}</p>`],[(h+90)%360,`<p>Dit nummer kreeg je niet uit je hoofd</p><div class="ph">${art('tr',n[0].k)}</div><div class="big" style="font-size:clamp(40px,8vw,100px)">${E(n1.n)}</div><p>${E(D.ar[n1.a])}, ${N(n[0].n)} streams</p>`],[260,`<svg class="rec" viewBox="-14 0 488 460">${rc.s}</svg><p>${DN[rc.pw][0].toUpperCase()+DN[rc.pw].slice(1)} rond ${rc.ph} uur is jouw moment</p>`],[20,`<p>Je drukste dag was ${dt(dd)}</p><div class="big">${dur(d.ms)}</div><p>op één dag</p>`],[h,`<div class="cols" style="text-align:left"><div><p>Artiesten</p>${top(a,'ar')}</div><div><p>Nummers</p>${top(n,'tr')}</div></div>`]];
+  si=0;$('show').classList.remove('hold');$('shp').textContent='Pauze';$('show').showModal();slide()}
+function slide(){const[h,x]=SH[si];$('show').style.setProperty('--sh',h);$('prog').innerHTML=SH.map((_,i)=>`<i class="${i<si?'d':i===si?'c':''}"></i>`).join('');$('sl').innerHTML=x;const c=$('sl').querySelector('[data-c]');if(c)count(c,+c.dataset.c)}
+const turn=k=>{if(si+k>=SH.length)return $('show').close();si=Math.max(0,si+k);slide()};
+$('prog').addEventListener('animationend',()=>{if(si<SH.length-1)turn(1)});
+
+/* ---------- analysebouwer ---------- */
+const p2=x=>String(x).padStart(2,'0'),wk=r=>{const d=new Date(r.ts);d.setHours(0,0,0,0);d.setDate(d.getDate()-r.w);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const G={nummer:['Nummer',r=>r.t,k=>D.tr[k].n+', '+D.ar[D.tr[k].a]],artiest:['Artiest',r=>r.a,k=>D.ar[k]],album:['Album',r=>r.l,k=>D.al[k].n+', '+D.ar[D.al[k].a]],jaar:['Jaar',r=>r.y,k=>''+k,1],maand:['Maand',r=>r.y*100+r.mo,k=>MN[k%100]+' '+Math.floor(k/100),1],week:['Week',wk,k=>'week van '+k,1],dag:['Dag',r=>r.d,k=>`${Math.floor(k/1e4)}-${p2(Math.floor(k/100)%100)}-${p2(k%100)}`,1],weekdag:['Weekdag',r=>r.w,k=>DN[k],1],uur:['Uur van de dag',r=>r.h,k=>k+':00',1],toestel:['Toestel',r=>r.p,k=>D.pf[k]],land:['Land',r=>r.c,k=>D.cc[k]],shuffle:['Shuffle',r=>r.f&2?1:0,k=>k?'Aan':'Uit']};
+const M={min:['Minuten',g=>g.ms/6e4,v=>N(v)+' min'],streams:['Streams (vanaf 30 s)',g=>g.n,N],starts:['Keer gestart',g=>g.all,N],skip:['Percentage overgeslagen',g=>g.sk/g.all*100,v=>N1(v)+'%'],gem:['Gemiddeld beluisterd',g=>g.ms/g.all/1e3,v=>N(v)+' s'],unr:['Verschillende nummers',g=>g.T.size,N],una:['Verschillende artiesten',g=>g.A.size,N],nieuw:['Nieuw ontdekte artiesten',g=>g.nw,N]};
+const PRE=[['Minuten per maand',{g:'maand',m:'min'}],['Wat ik \'s nachts draai',{g:'artiest',m:'min',h1:0,h2:5}],['Vaakst overgeslagen',{g:'nummer',m:'skip',min:10}],['Ontdekkingen per maand',{g:'maand',m:'nieuw'}],['Weekendartiesten',{g:'artiest',m:'streams',wd:'e'}],['Variatie per jaar',{g:'jaar',m:'unr'}]];
+let ares=[];
+function runA(){const a=S.an,g=G[a.g],m=M[a.m],q=a.q.toLowerCase(),map=new Map,h1=+a.h1,h2=+a.h2;let tot=0;
+  for(const r of cur){if(a.wd!==''&&(a.wd==='w'?r.w>4:a.wd==='e'?r.w<5:r.w!=a.wd))continue;if(h1<=h2?r.h<h1||r.h>h2:r.h<h1&&r.h>h2)continue;if(a.sh!==''&&!!(r.f&2)!==(a.sh==='1'))continue;
+    if(q&&!(D.tr[r.t].n+' '+D.ar[r.a]+' '+(r.l<0?'':D.al[r.l].n)).toLowerCase().includes(q))continue;const k=g[1](r);if(k===-1)continue;tot++;
+    let o=map.get(k);if(!o)map.set(k,o={k,ms:0,n:0,all:0,sk:0,nw:0,T:new Set,A:new Set});o.ms+=r.ms;o.all++;if(r.ms>=MIN)o.n++;if(r.f&1)o.sk++;o.T.add(r.t);o.A.add(r.a);if(first.ar.get(r.a)===r.ts&&r.ms>=MIN)o.nw++}
+  ares=[...map.values()].filter(o=>o.all>=(+a.min||1)).map(o=>({k:o.k,l:g[2](o.k),v:m[1](o)}));
+  const time=g[3]&&a.sort==='auto';ares.sort(time?(x,y)=>x.k<y.k?-1:1:a.sort==='laag'?(x,y)=>x.v-y.v:(x,y)=>y.v-x.v);
+  const mx=Math.max(0,...ares.map(x=>x.v));
+  $('ares').innerHTML=`<div class="head"><div><h2>${E(m[0])} per ${E(g[0].toLowerCase())}</h2><p class="mut">${N(ares.length)} groepen uit ${N(tot)} keer gestart</p></div><button id="acsv">CSV downloaden</button></div>`+(time&&ares.length>1?svg('c1',m[0])+`<details style="margin-top:12px"><summary>Tabel</summary>`:'')+ares.slice(0,S.lim).map(x=>plain(x.l,x.v,mx,m[2](x.v))).join('')+(ares.length>S.lim?'<button data-more="1" style="margin-top:12px">Toon meer</button>':'')+(time&&ares.length>1?'</details>':'')+(ares.length?'':'<p>Niets gevonden. Maak de filters ruimer.</p>');
+  if(time&&ares.length>1)chart('c1',ares.map(x=>({l:x.l.replace('week van ',''),t:x.l,v:x.v})),m[2])}
+
+/* ---------- detail ---------- */
+function detail(k,i){const f=KF[k],rs=R.filter(r=>r[f]===i),t=sum(rs),[n,s]=name(k,i);if(!rs.length)return;const sub=k==='tr'?'':rows('tr',group(rs,r=>r.t).sort(by).slice(0,10)),pool=R.filter(r=>r.k===rs[0].k),rk=group(pool,r=>r[f]).sort(by).findIndex(g=>g.k===i)+1,sk=rs.filter(r=>r.f&1).length;
+  const u=D.tr[i]?.u,lk=k==='tr'&&/^spotify:track:\w+$/.test(u)?`<a href="https://open.spotify.com/track/${u.split(':')[2]}">Open in Spotify</a>`:'';
+  const ah=hue(k==='ar'?n:s);$('dlg').innerHTML=`<div class="top" style="background:linear-gradient(hsl(${ah} 62% 36%),hsl(${ah} 45% 16%))"><div class="ph">${art(k,i)}</div><div style="flex:1 1 200px"><h2 style="font-size:36px">${E(n)}</h2><p>${E(s)}</p>${lk}</div><button data-x="1" style="background:#0006">Sluiten</button></div><div class="in"><div class="recs num" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:16px 0 24px">${[[dur(t.ms),'in totaal'],[N(t.n),'streams'],['#'+N(rk),'aller tijden'],[N1(sk/rs.length*100)+'%','overgeslagen']].map(x=>`<div><strong style="font-size:24px">${x[0]}</strong>${x[1]}</div>`).join('')}</div><p style="margin-bottom:12px">Eerst gehoord op ${dt(rs[0].ts)}, laatst op ${dt(rs[rs.length-1].ts)}.</p>${svg('cd','Verloop')}${sub?`<h3 style="margin:20px 0 8px">Meest gedraaid</h3>${sub}`:''}</div>`;
+  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;chart('cd',timeline(rs,rs[0].ts,(R[R.length-1].ts)+1),mf)}
+
+/* ---------- tekenen en bediening ---------- */
+function render(){select();store.set('ui',S);
+  $('nav').innerHTML=Object.entries(VIEWS).map(([k,n])=>`<button data-go="${k}"${S.v===k?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>${n}</button>`).join('');$('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  const ys=[...new Set(R.map(r=>r.y))].sort((a,b)=>b-a);
+  $('per').innerHTML=[['28','4 weken'],['182','6 maanden'],['365','12 maanden'],['all','Alles'],...ys.map(y=>['y'+y,y]),['c','Zelf kiezen']].map(([k,n])=>`<button data-p="${k}" aria-pressed="${S.p===k}">${n}</button>`).join('');
+  $('cust').hidden=S.p!=='c';$('d1').value=S.d1;$('d2').value=S.d2;document.querySelectorAll('#met button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.m));
+  $('hero').style.display=S.v==='over'?'':'none';$('filt').style.display=S.v==='data'?'none':'';$('per').hidden=S.v==='reis';if(S.v==='reis')$('cust').hidden=true;if(S.v!=='reis'&&T.on)halt();$('main').style.animation='none';$('main').offsetWidth;$('main').style.animation='';$('met').style.display=S.v==='analyse'||S.v==='log'?'none':'';$('loadtop').textContent=demo?'Export laden':'Export bijladen';
+  hero();charts.clear();ro.disconnect();wave();V[S.v]()}
+addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.s){if(d.s==='x')$('show').close();else if(d.s==='p')b.textContent=$('show').classList.toggle('hold')?'Verder':'Pauze';else turn(+d.s)}else if(d.rm){S.rm=d.rm;halt();render()}else if(b.id==='play'||b.id==='goplay')toggle();else if(b.id==='goshow')show();else if(b.id==='prv')seek(T.i-1);else if(b.id==='nxt')seek(T.i+1);else if(b.id==='spd'){T.sp=T.sp===1?2:T.sp===2?4:1;b.textContent=T.sp+'×'}
+  else if(d.copy)copy(b);else if(d.go){S.v=d.go;S.lim=50;render();scrollTo(0,0)}else if(d.p){S.p=d.p;S.lim=50;render()}else if(d.m){S.m=d.m;render()}else if(d.k){S.k=d.k;S.lim=50;render()}
+  else if(d.d)detail(d.d,+d.i);else if(d.x)$('dlg').close();else if(d.more){S.lim+=100;S.v==='top'?listTop():S.v==='log'?listLog():runA()}
+  else if(d.pre){S.an={g:'maand',m:'min',q:'',wd:'',h1:0,h2:23,sh:'',min:1,sort:'auto',...PRE[d.pre][1]};S.lim=50;V.analyse();store.set('ui',S)}
+  else if(b.id==='pick')$('file').click();else if(b.id==='acsv')csv('analyse.csv',[[G[S.an.g][0],M[S.an.m][0]],...ares.map(x=>[x.l,x.v])]);
+  else if(b.id==='csvall')csv('luistergeschiedenis.csv',[['Datum','Tijd','Titel','Artiest','Album','Seconden','Toestel','Land','Overgeslagen','Shuffle','Soort'],...R.map(r=>[G.dag[2](r.d),tm(r.ts),D.tr[r.t].n,D.ar[r.a],r.l<0?'':D.al[r.l].n,Math.round(r.ms/1e3),D.pf[r.p],D.cc[r.c],r.f&1?'ja':'nee',r.f&2?'ja':'nee',r.k?'podcast':'muziek'])]);
+  else if(b.id==='bak')give('groef-backup.json',JSON.stringify({...D,s:D.s.map(s=>s===3?2:s)}),'application/json');
+  else if(b.id==='wipe'){if(!d.sure){d.sure=1;b.textContent='Zeker? Klik nog eens';return}wisAlles()}else if(b.id==='vorig')terugzetten()
+  else if(b.id==='conn')connect();else if(b.id==='sync')sync(true);else if(b.id==='enr')enrich()});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+let qt;addEventListener('input',e=>{const t=e.target;if(t.id==='scrub'){halt();seek(+t.value)}else if(t.id==='tq'){S.q=t.value;S.lim=50;clearTimeout(qt);qt=setTimeout(listTop,150)}else if(t.id==='lq'){S.lq=t.value;S.lim=50;clearTimeout(qt);qt=setTimeout(listLog,150)}else if(t.id?.startsWith('a-')){S.an[t.id.slice(2)]=t.value;S.lim=50;store.set('ui',S);clearTimeout(qt);qt=setTimeout(runA,150)}});
+addEventListener('change',e=>{const t=e.target;if(t.id==='d1'||t.id==='d2'){S[t.id]=t.value;render()}else if(t.id==='file'){take([...t.files]);t.value=''}});
+addEventListener('dragover',e=>{e.preventDefault();$('drop')?.classList.add('over')});addEventListener('dragleave',()=>$('drop')?.classList.remove('over'));
+addEventListener('drop',e=>{e.preventDefault();$('drop')?.classList.remove('over');if(e.dataTransfer.files.length){S.v='data';render();take([...e.dataTransfer.files])}});
+addEventListener('pointermove',e=>{const g=e.target.closest?.('[data-tip]'),t=$('tip');if(!g){t.style.display='none';return}const host=$('show').open?$('show'):$('dlg').open?$('dlg'):document.body;if(t.parentNode!==host)host.append(t);t.textContent=g.dataset.tip;t.style.display='block';t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,e.clientX+12))+'px';t.style.top=Math.max(8,e.clientY-t.offsetHeight-12)+'px'});
+$('dlg').addEventListener('close',()=>{$('tip').style.display='none';document.body.append($('tip'))});
+const say=t=>{note=t;if($('msg'))$('msg').textContent=t};
+
+/* ---------- bestanden ---------- */
+async function take(files){if(bezig)return;bezig=true;say('Even wachten…');await laden;const isOld=demo,keep=isOld?D:structuredClone(D);try{if(fout)throw Error(fout);if(demo){D=blank();index()}let n=0,skip=0,found=0;
+  const eat=txt=>{const j=JSON.parse(txt);if(j&&j.v===1&&Array.isArray(j.ts)){found++;n+=merge(j);Object.assign(arts.art,j.art);Object.assign(arts.gen,j.gen);return}if(!Array.isArray(j)||!j.some(x=>x&&('ms_played' in x||'msPlayed' in x)))return;found++;for(const x of j){const o=parse(x);o?n+=add(o):skip++}};
+  for(const f of files){say(`${f.name} lezen…`);await new Promise(r=>setTimeout(r));
+    if(/\.zip$/i.test(f.name)){if(!window.JSZip)throw Error('Het onderdeel om zips te openen laadde niet. Pak de zip uit en laad de JSON-bestanden.');const z=await JSZip.loadAsync(f),l=Object.values(z.files).filter(x=>!x.dir&&/(streaming_?history|endsong)[^/]*\.json$/i.test(x.name));
+      for(let i=0;i<l.length;i++){say(`Bestand ${i+1} van ${l.length} verwerken…`);eat(await l[i].async('string'));await new Promise(r=>setTimeout(r))}}
+    else eat(await f.text())}
+  if(!found)throw Error('Geen luistergeschiedenis gevonden. Kijk of het de zip met streaminggeschiedenis is.');
+  if(!D.ts.length)throw Error('Het bestand bevat geen afgespeelde titels.');
+  demo=false;if(isOld)voegLive();if(n)await bewaarHist();if(n&&Object.keys(arts.art).length)await bewaarArt();build();S.p='all';note=`${N(n)} nieuwe rijen geladen.${skip?` ${N(skip)} rijen zonder titel overgeslagen.`:''}`;render()}
+ catch(e){D=keep;demo=isOld;index();build();say('Dat lukte niet. '+(e instanceof SyntaxError?'Het bestand is geen geldige JSON.':e.message))}finally{bezig=false}}
+let bezig=false;
+let dl=null;async function give(fn,data,type){const b=new Blob([data],{type});if(!ownHost&&window.claude?.use){dl??=await claude.use('downloads');if(dl)try{await dl.save({filename:fn,data:b})}catch{}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+const csv=(fn,rs)=>give(fn,'\ufeff'+rs.map(r=>r.map(x=>typeof x==='number'?String(Math.round(x*100)/100).replace('.',','):'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n'),'text/csv');
+
+/* ---------- Spotify-koppeling (PKCE: geen geheime sleutel nodig) ---------- */
+const REDIR=location.origin+location.pathname,b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function haalSpo(){if(!KOL)return spo=store.get('spotify');const d=await KOL.doc('spotify').get();return spo=d.exists?d.data():null}
+async function zetSpo(o){spo={...spo,...o};if(!KOL)return store.set('spotify',spo);return KOL.doc('spotify').set(o,{merge:true})}
+const gekoppeld=()=>!!spo?.r,eind=()=>(spo?.auth||0)+180*864e5,verlopen=()=>gekoppeld()&&(spo.error==='verlopen'||Date.now()>eind());
+function koppelvak(){const g=gekoppeld(),L=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  return`<section class="sec">${head('Spotify koppelen')}<p style="max-width:70ch">${g?verlopen()?'<b>De koppeling is verlopen.</b> Koppel opnieuw.':`<b>Gekoppeld.</b> ${spo.lastOk?`Laatst bijgewerkt op ${dt(spo.lastOk)} om ${tm(spo.lastOk)}. `:''}De toestemming loopt af op ${dt(eind())}.`:'Dan komen je nieuwste nummers vanzelf binnen, ook als de app dicht is. Daarvoor is Spotify Premium nodig.'}</p>
+  <div class="form" style="margin-top:16px"><label>Client ID<input id="cid" value="${E(spo?.cid||'')}" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="btn" id="conn">${g?'Opnieuw koppelen':'Koppel Spotify'}</button>${g&&!verlopen()?'<button id="sync">Nu bijwerken</button><button id="enr">Hoezen en genres ophalen</button>':''}</div>
+  <ol><li>Maak een app op ${L('https://developer.spotify.com/dashboard','developer.spotify.com/dashboard')} en vink Web API aan.</li><li>Zet als redirect URI exact: <code>${E(REDIR)}</code> <button data-copy="red">Kopieer</button></li><li>Plak de Client ID hierboven en koppel. De Client Secret heb je niet nodig.</li></ol>
+  <p class="mut" style="max-width:70ch">Spotify geeft alleen je laatste 50 nummers, zonder podcasts en zonder echte luisterduur. Die nummers tellen als volledig beluisterd tot je een nieuwe export laadt.${navigator.standalone?' Koppel liefst op je computer, in de browser waar je in Life OS bent aangemeld.':''}</p></section>`}
+async function copy(b){try{await navigator.clipboard.writeText(REDIR);b.textContent='Gekopieerd'}catch{b.textContent='Kopiëren lukte niet'}}
+const mis=t=>{say(t);scrollTo(0,0)};
+async function connect(){const c=$('cid').value.trim();if(!/^[0-9a-f]{32}$/i.test(c))return mis('Een Client ID bestaat uit 32 tekens. Kijk hem na.');
+  const ver=b64(crypto.getRandomValues(new Uint8Array(48))),st=b64(crypto.getRandomValues(new Uint8Array(12)));store.set('pk',{ver,st,c});
+  const ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:c,response_type:'code',redirect_uri:REDIR,scope:'user-read-recently-played',state:st,code_challenge_method:'S256',code_challenge:ch})}
+async function token(body){const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams(body)}),j=await r.json().catch(()=>({}));if(!r.ok){const e=Error('Spotify weigerde de koppeling ('+(j.error_description||j.error||r.status)+').');e.grant=j.error==='invalid_grant';throw e}return j}
+async function sleutel(){await haalSpo();if(!gekoppeld())throw Error('Spotify is nog niet gekoppeld.');const ok=()=>spo.a&&Date.now()<spo.e;if(ok())return spo.a;
+  const vers=async()=>{const r=spo.r,j=await token({grant_type:'refresh_token',refresh_token:r,client_id:spo.cid});await zetSpo({a:j.access_token,r:j.refresh_token||r,e:Date.now()+(j.expires_in-60)*1e3,error:''});return spo.a},r0=spo.r;
+  try{return await vers()}catch(e){if(!e.grant)throw e;await haalSpo();if(gekoppeld()&&spo.r!==r0)return ok()?spo.a:vers();await zetSpo({error:'verlopen'});throw Error('Je toestemming voor Spotify is verlopen. Koppel opnieuw.')}}
+async function api(path){const t=await sleutel(),r=await fetch('https://api.spotify.com/v1/'+path,{headers:{Authorization:'Bearer '+t}});if(!r.ok){const e=Error(r.status===429?'Spotify vraagt om even te wachten. Probeer het straks opnieuw.':r.status===403?'Spotify laat dit niet toe (403). Kijk of Premium actief is.':'Spotify gaf foutcode '+r.status+'.');e.st=r.status;throw e}return r.json()}
+/* zelfde vorm als in meldingen/muziek.mjs */
+function omzetten(items){const m={};for(const{track:x,played_at}of items||[]){const ts=Date.parse(played_at);if(!x?.uri||!ts)continue;const L=m[maandVan(ts)]??=LIVE0(),a=x.artists?.[0]||{},im=x.album?.images||[];L.tr[x.uri]=[x.name,a.name||'Onbekend',x.album?.name||'',(im[1]||im[0])?.url||'',a.id||''];L.p.push([ts,x.uri,x.duration_ms||0])}return m}
+function meng(L,nw){const heb=new Set(L.p.map(x=>x[0]+x[1]));let n=0;for(const x of nw.p){if(heb.has(x[0]+x[1]))continue;heb.add(x[0]+x[1]);L.p.push(x);L.tr[x[1]]=nw.tr[x[1]];n++}if(n)L.p.sort((a,b)=>a[0]-b[0]);return n}
+let syncT=0,syncB=false;
+async function sync(loud){if(syncB||fout||!loud&&(!gekoppeld()||verlopen()||Date.now()-syncT<6e5))return;syncB=true;syncT=Date.now();
+  try{const m=omzetten((await api('me/player/recently-played?limit=50')).items);let n=0;
+    for(const[k,nw]of Object.entries(m)){if(KOL){const ref=KOL.doc('live-'+k);let L,x=0;await firebase.firestore().runTransaction(async tr=>{const d=await tr.get(ref);L=d.exists?uitDoc(d.data()):LIVE0();x=meng(L,nw);if(x)tr.set(ref,{j:JSON.stringify(L),upd:Date.now()})});n+=x;live[k]=L}else n+=meng(live[k]??=LIVE0(),nw)}
+    await zetSpo({lastOk:Date.now(),error:''});if(demo&&Object.values(live).some(L=>L.p.length)){D=blank();index();demo=false;n=n||1}
+    if(!demo&&voegLive()+n){build();await kopieer();if(loud||!T.on&&!$('dlg').open&&!$('show').open&&!/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)){note=`${N(n)} nieuwe nummers opgehaald.`;render()}}else if(loud){note='Alles was al bij.';render()}
+  }catch(e){if(loud)mis(e.message)}finally{syncB=false}}
+addEventListener('visibilitychange',()=>{if(!document.hidden)sync(false)});
+/* hoezen en genres: Spotify geeft ze nog maar één per één */
+async function enrich(){if(demo||bezig)return;bezig=true;let n=0,f='';const een=async p=>{try{return await api(p)}catch(e){if(e.st===404)return null;throw e}},im=l=>(l?.[1]||l?.[0])?.url;
+  try{const ids=new Map;for(const L of Object.values(live))for(const t of Object.values(L.tr))if(t[4])ids.set(t[1],t[4]);const muz=R.filter(r=>!r.k);
+    const tr=group(muz,r=>r.t).sort((a,b)=>b.ms-a.ms).slice(0,80).map(g=>D.tr[g.k]).filter(t=>/^spotify:track:\w+$/.test(t.u)&&(!D.art['tr:'+t.u]||!ids.has(D.ar[t.a])&&!D.art['ar:'+D.ar[t.a]]));
+    for(const[i,t]of tr.entries()){say(`Hoezen ophalen, ${i+1} van ${tr.length}…`);const j=await een('tracks/'+t.u.split(':')[2]);if(!j)continue;const an=D.ar[t.a],u=im(j.album?.images);if(u){arts.art['tr:'+t.u]=arts.art['al:'+an+'\0'+j.album.name]=u;n++}const a=j.artists?.find(x=>x.name===an);if(a)ids.set(an,a.id)}
+    const ar=group(muz,r=>r.a).sort((a,b)=>b.ms-a.ms).slice(0,50).map(g=>D.ar[g.k]).filter(a=>ids.has(a)&&!D.art['ar:'+a]);
+    for(const[i,a]of ar.entries()){say(`Artiesten ophalen, ${i+1} van ${ar.length}…`);const j=await een('artists/'+ids.get(a));if(!j)continue;const u=im(j.images);if(u){arts.art['ar:'+a]=u;n++}if(j.genres?.length)arts.gen[a]=j.genres}
+  }catch(e){f=e.message}
+  await bewaarArt().catch(()=>0);Object.assign(D.art,arts.art);Object.assign(D.gen,arts.gen);bezig=false;note=f||(n?`${N(n)} beelden opgehaald.`:'Alle beelden waren er al.');render()}
+
+/* ---------- start ---------- */
+let klaar=false;
+async function start(){if(!V[S.v])S.v='over';const q=new URLSearchParams(location.search),terug=q.has('code')||q.has('error');if(terug)history.replaceState(null,'',REDIR);
+  makeDemo();build();if(terug)S.v='data';const traag=setTimeout(render,2500);
+  await(laden=inloggen().then(async()=>{await laad();if(afgemeld)note=fout='Je bent niet aangemeld. Ga terug naar Life OS, meld je aan en open Muziek opnieuw.'}));klaar=true;clearTimeout(traag);render();
+  if(terug){const pk=store.get('pk');store.del('pk');try{if(afgemeld)throw Error(note);if(q.has('error'))throw Error('De koppeling werd geannuleerd.');if(!pk||pk.st!==q.get('state'))throw Error('De koppeling klopte niet. Probeer opnieuw.');
+      const j=await token({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIR,client_id:pk.c,code_verifier:pk.ver});await zetSpo({cid:pk.c,a:j.access_token,r:j.refresh_token,e:Date.now()+(j.expires_in-60)*1e3,auth:Date.now(),error:''});await sync(true);await enrich()}catch(e){note=e.message;render()}}
+  else sync(false)}
+start();
+}</script></body></html>

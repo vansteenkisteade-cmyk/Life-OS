@@ -2,7 +2,7 @@
    Haalt je laatste nummers op bij Spotify en zet ze in users/{uid}/muziek/live-JJJJ-MM.
 
    Schrijft ALLEEN in users/{uid}/muziek (live-JJJJ-MM en spotify). Je taken, geld, kot, anderen
-   en stage raakt dit script nooit aan. De koppeling maak je in de app; er is geen extra secret nodig. */
+   en stage raakt dit script nooit aan. De koppeling maak je in Groef (groef.html); er is geen extra secret nodig. */
 import admin from "firebase-admin";
 
 const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || "{}");
@@ -11,7 +11,7 @@ admin.initializeApp({ credential: admin.credential.cert(sa) });
 const db = admin.firestore();
 
 const maandVan = ts => new Date(ts).toISOString().slice(0, 7), leeg = () => ({ tr: {}, p: [] });
-/* zelfde vorm als in muziek.js */
+/* zelfde vorm als in groef.html */
 function omzetten(items) {
   const m = {};
   for (const { track: x, played_at } of items || []) {
