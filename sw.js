@@ -1,6 +1,6 @@
 /* Life OS service worker: offline + meldingen */
-const VERSION = "lifeos-v6";
-const SHELL = ["./", "./index.html", "./betaal.html", "./qr.js", "./config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
+const VERSION = "lifeos-v7";
+const SHELL = ["./", "./index.html", "./betaal.html", "./qr.js", "./muziek.js", "./config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 const CDN = [
   "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
@@ -24,7 +24,7 @@ self.addEventListener("fetch", e => {
   if (/googleapis\.com|firebaseio|identitytoolkit|securetoken/.test(url.host)) return;
   const sameOrigin = url.origin === self.location.origin;
   const isPage = req.mode === "navigate";
-  if (isPage || (sameOrigin && /\/(index\.html|config\.js|qr\.js)?$/.test(url.pathname))) {
+  if (isPage || (sameOrigin && /\/(index\.html|config\.js|qr\.js|muziek\.js)?$/.test(url.pathname))) {
     // netwerk eerst (altijd de nieuwste versie), anders uit de cache (offline)
     // elke pagina wordt onder haar eigen naam bewaard, zodat de betaalpagina de app nooit vervangt
     const app = isPage && /\/(index\.html)?$/.test(url.pathname), key = app ? "./index.html" : isPage ? url.origin + url.pathname : req;

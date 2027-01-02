@@ -484,6 +484,24 @@ details.bk-l{padding:2px 14px 8px}details.bk-l[open]{padding-bottom:14px}
 #navknoppen button{position:relative}#navknoppen .nb{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;font-size:11px;padding:0 5px}
 .bk-sp{display:flex;gap:8px;margin-bottom:8px}.bk-sp select{flex:1;min-width:0}.bk-sp input{width:104px;text-align:right}
 .bk-kr{padding-inline:0}
+/* ---------- muziek ---------- */
+.mzs{margin-bottom:10px}.mzk{display:flex;gap:8px;margin-bottom:16px}.mzk select{flex:none;max-width:52%}.mzk .seg{flex:1}.mzk .seg button{padding:0 8px}.mzdt{margin:-4px 0 16px}.mzw{margin-bottom:14px;padding:12px 16px;display:flex;gap:12px;align-items:center}
+.cov{display:block;width:100%;height:100%;object-fit:cover}.mzh{width:44px;height:44px;border-radius:9px;overflow:hidden;flex:none;display:block;background:var(--so)}.mzh.o{border-radius:50%}.mzh.gr{width:96px;height:96px;border-radius:16px}.mzh.gr.o{border-radius:50%}
+.mzt{display:flex;align-items:center;gap:16px}.mzhero .mzh{width:84px;height:84px}:root .mzhero{background:linear-gradient(165deg,hsl(var(--h) 38% 30%),hsl(var(--h) 42% 16%) 75%)}.mzhero .say{margin:2px 0;overflow-wrap:anywhere}.mzhero .lb,.mzhero .fact span{color:rgb(255 255 255/.82)}.mzhero .fact{margin-top:20px}:root .mzhero .b.p{background:#fff;color:#101a16}
+.mzr .rk{width:22px;flex:none;text-align:center;font-weight:600;color:var(--mu);font-size:15px}.mzr{padding-left:10px;gap:10px}:root .cd>.mzr+.mzr::before{left:96px!important}.mzr .rt small{display:block}
+.mzcap{font-weight:600;font-size:15px;margin-bottom:8px;min-height:20px}.mzcap::first-letter{text-transform:uppercase}.mzc{height:180px}.mzc svg{display:block;overflow:visible}.mzc line{stroke:var(--ln)}.mzc text{fill:var(--mu);font-size:12px}.mzc path{fill:var(--pr)}.mzc .hit{fill:transparent}.mzc:has(.nu) g:not(.nu) path{opacity:.4}
+.mzp{display:grid;gap:10px;justify-items:center;text-align:center}.mzd{width:100%;max-width:340px;height:auto}.mzd text{font-size:15px;font-weight:600;fill:var(--mu)}.mzf{display:flex;justify-content:space-between;gap:14px;padding:6px 0}.mzf b{font-weight:600;text-align:end}
+.mzm{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px}.mzm button{flex:0 0 116px;border:0;background:none;padding:0;text-align:start}.mzm .mzh{width:116px;height:116px;border-radius:16px;margin-bottom:8px}.mzm b,.mzm small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mzm b{font-weight:600;font-size:15px}.mzm small{color:var(--mu);font-size:14px}
+#mz-race{position:relative;height:520px;margin-top:14px;overflow:hidden;--sp:400ms}.mzb{position:absolute;inset:0 0 auto;height:44px;display:flex;gap:10px;align-items:center;border:0;background:none;padding:0;text-align:start;transition:transform var(--sp) cubic-bezier(.4,0,.2,1),opacity .3s!important}.mzb .mzh{width:40px;height:40px}.tk2{position:relative;flex:1;height:38px;display:block;border-radius:10px;background:var(--so);overflow:hidden}.tk2 i{position:absolute;inset:0 auto 0 0;border-radius:10px;transition:width var(--sp) linear!important}
+.tk2>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px 0 6px}.tk2 b,.tk2 em{font-size:14px;font-style:normal;font-weight:600;white-space:nowrap;background:var(--cd);border-radius:7px;padding:3px 7px}.tk2 b{overflow:hidden;text-overflow:ellipsis}.tk2 em{flex:none}#mz-scrub{width:100%;height:44px;margin:6px 0 0;accent-color:var(--pr)}.mzreis .bb{margin-top:4px}
+.mzo{margin:0;padding-left:20px;display:grid;gap:10px;font-size:15px}.mzo .lk{padding:0}.bk-msg:empty{display:none}.bk-msg{font-weight:600}
+#mzshow{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;border:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);margin:0;color:#fff;background:linear-gradient(165deg,hsl(var(--h) 42% 34%),hsl(var(--h) 46% 15%));overflow:hidden}#mzshow[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#mzshow .pg{display:flex;gap:6px;padding:16px}.pg i{flex:1;height:4px;border-radius:4px;background:rgb(255 255 255/.3);overflow:hidden;position:relative}.pg i.d{background:#fff}.pg i.c::after{content:"";position:absolute;inset:0;background:#fff;transform-origin:left}.pg i.c{animation:mzduur 6s linear}.pg i.c::after{animation:mzgroei 6s linear}@keyframes mzduur{to{opacity:1}}@keyframes mzgroei{from{transform:scaleX(0)}}#mzshow.stil .pg i,#mzshow.stil .pg i::after{animation-play-state:paused}
+#mzshow .sl{display:grid;align-content:safe center;justify-items:center;text-align:center;gap:18px;padding:16px 24px;overflow:auto}#mzshow .sl>*{animation:mzop .5s cubic-bezier(.23,1,.32,1) backwards}#mzshow .sl>:nth-child(2){animation-delay:.1s}#mzshow .sl>:nth-child(3){animation-delay:.2s}@keyframes mzop{from{opacity:0;transform:translateY(24px)}}
+#mzshow strong{font:700 clamp(46px,13vw,120px)/1 var(--hf);letter-spacing:-.04em;overflow-wrap:anywhere;max-width:100%}#mzshow strong.kl{font-size:clamp(34px,9vw,80px)}#mzshow p{font-size:20px;font-weight:500;max-width:34ch;margin:0}#mzshow .mzh{width:min(38vh,60vw);height:auto;aspect-ratio:1;border-radius:20px}#mzshow .mzh.o{border-radius:50%}#mzshow .mzd{max-width:min(52vh,420px)}#mzshow .mzd text{fill:#fff}#mzshow ol{list-style:none;margin:8px 0 0;padding:0;font:700 22px/1.4 var(--hf);text-align:start}#mzshow .mz2{display:grid;gap:24px;text-align:start}
+#mzshow .bb{margin:0;padding:14px}#mzshow .bb .b{background:rgb(255 255 255/.16);color:#fff;font-size:15px;padding:0 6px}
+@media(min-width:760px){.chs.mzs{margin-inline:0;padding-inline:0}.mzk{max-width:520px}.mzm{margin-inline:0;padding-inline:0}#mzshow .mz2{grid-template-columns:1fr 1fr;gap:60px}#mzshow .bb{justify-content:center}#mzshow .bb .b{flex:none;padding:0 22px}}
+@media(prefers-reduced-motion:reduce){.pg i.c,.pg i.c::after,#mzshow .sl>*{animation:none!important}}
 </style>
 </head>
 <body class="app">
@@ -664,7 +682,7 @@ async function initStore(){
       S.tx = keep.concat(fromServer);
       if (S.settings) { S.ready = true; try { localStorage.setItem(LS_KEY, JSON.stringify({uid:user.uid, settings:S.settings, tasks:S.tasks, tx:S.tx, kot:S.kot, others:S.others, day:S.day, stage:S.stage})); } catch(e) {} }
       if (snap.docChanges().length || !snap.metadata.hasPendingWrites) render(true); else renderStore();
-      bankNaSnap();
+      bankNaSnap(); if (window.MZ) MZ.naStart();
     }, err => toast("Verbinding met je data mislukte: " + (err && err.code || "") + ". Herlaad de app."));
   });
 }
@@ -786,7 +804,7 @@ const catDomain = (kind, name) => (allCats(kind).find(c => c.name === name) || {
 /* ============ icons ============ */
 
 
-const ROUTES = ["overzicht","taken","financien","kot","stage","analyse","instellingen","groteanalyse","inbox"];
+const ROUTES = ["overzicht","taken","financien","kot","stage","analyse","instellingen","groteanalyse","inbox","muziek"];
 
 /* ============ render root ============ */
 
@@ -2151,7 +2169,7 @@ function snelAdd(){
 }
 function focusSnel(){ const i = $("#snel-in"); if (i) { i.focus({preventScroll:true}); } }
 
-document.addEventListener("click", e => { if (e.target.closest("[data-logout]")) confirmBox("Uitloggen op dit toestel?", "Uitloggen", async () => { try { localStorage.removeItem(LS_KEY); } catch(x) {} await firebase.auth().signOut(); location.reload(); }); });
+document.addEventListener("click", e => { if (e.target.closest("[data-logout]")) confirmBox("Uitloggen op dit toestel?", "Uitloggen", async () => { try { localStorage.removeItem(LS_KEY); } catch(x) {} try { if (window.MZ) await MZ.vergeet(); } catch(x) {} await firebase.auth().signOut(); location.reload(); }); });
 
 
 document.addEventListener("input", e => { if (e.target.id === "snel-in") { if (!e.target.value.trim()) UI.snelOver = null; snelPreview(); } });
@@ -2451,6 +2469,8 @@ const PAD = {dag:'<circle cx="12" cy="12" r="4.2"/><path d="M12 3v1.8M12 19.2V21
   stage:'<path d="M12 7.500V12l3 2"/><circle cx="12" cy="12" r="8.500"/>', plus:'<path d="M12 5v14M5 12h14"/>', r:'<path d="m9 5 7 7-7 7"/>', l:'<path d="m15 5-7 7 7 7"/>', x:'<path d="m6 6 12 12M18 6 6 18"/>',
   ok:'<path d="m5 12.500 4.500 4.500L19 7.500"/>', zoek:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.500-4.500"/>', filter:'<path d="M4 7h16M7 12h10M10 17h4"/>',
   kot:'<path d="M4 11.500 12 5l8 6.500V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M10 20v-5h4v5"/>', men:'<circle cx="9" cy="8.500" r="3"/><path d="M3.500 19c.4-3.300 2.600-5 5.500-5s5.100 1.700 5.500 5M15.500 6a2.800 2.800 0 0 1 0 5.300M17.500 14.500c1.800.7 2.800 2.200 3 4.500"/>',
+  muziek:'<path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/>',
+  regel:'<path d="M4 8h9M18 8h2M4 16h2M11 16h9"/><circle cx="15.500" cy="8" r="2.500"/><circle cx="8.500" cy="16" r="2.500"/>',
   graf:'<path d="M5 20v-7M12 20V5M19 20v-10"/>', bel:'<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/>', deel:'<path d="M12 15V4M8 7.500 12 4l4 3.500M6 12v7h12v-7"/>',
   slot:'<rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', oog:'<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17A8.500 8.500 0 0 0 12 3.500" fill="currentColor"/>',
   doos:'<path d="M4 8h16v11H4zM3 4.500h18V8H3zM10 12h4"/>', pijl:'<path d="M5 12h14M13 6l6 6-6 6"/>', map:'<path d="M6 3.500h8l4 4V20.500H6zM14 3.500v4h4M9 12h6M9 16h6"/>', wis:'<path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13"/>'};
@@ -2483,20 +2503,22 @@ const volleNaam = () => stageData().student || "Ade";
 const voornaam = () => volleNaam().trim().split(/\s+/)[0] || "Ade";
 
 /* ---------- raamwerk ---------- */
-const NAVI = [["overzicht","dag","Vandaag"],["taken","taken","Taken"],["","plus","Toevoegen"],["financien","geld","Geld"],["stage","stage","Stage"]];
-const navSleutel = v => ({analyse:"financien", kot:"financien", inbox:"financien", instellingen:"overzicht", groteanalyse:"overzicht"}[v] || v);
+const NAVI = [["overzicht","dag","Vandaag"],["taken","taken","Taken"],["","plus","Toevoegen"],["financien","geld","Geld"],["stage","stage","Stage"],["muziek","muziek","Muziek"]];
+/* Muziek staat in het menu op een breed scherm; op de telefoon kom je er via Vandaag */
+const BREED = matchMedia("(min-width:760px)");
+const navSleutel = v => ({muziek:BREED.matches ? "muziek" : "overzicht", analyse:"financien", kot:"financien", inbox:"financien", instellingen:"overzicht", groteanalyse:"overzicht"}[v] || v);
 let laatsteHTML = "";
 function render(soft){
   const main = $("#main"), nav = $("#nav"), vrij = backend === "auth" || !S.ready;
   const voor = soft ? null : BEWEEG.snap();
   document.body.classList.toggle("vrij", vrij); nav.hidden = vrij;
-  $("#navknoppen").innerHTML = NAVI.map(([k, i, l]) => k ? `<button type="button" data-nav="${k}" ${navSleutel(UI.view) === k ? 'aria-current="page"' : ""}>${ico(i, 24)}<span>${l}</span>${k === "financien" && S.ready && bkNieuw().length ? `<i class="nb" aria-label="${bkNieuw().length} nieuwe betalingen">${bkNieuw().length}</i>` : ""}</button>` : `<button type="button" class="pl" data-plus aria-label="Toevoegen">${ico("plus", 26)}<span>Toevoegen</span></button>`).join("");
+  $("#navknoppen").innerHTML = NAVI.filter(([k]) => k !== "muziek" || BREED.matches).map(([k, i, l]) => k ? `<button type="button" data-nav="${k}" ${navSleutel(UI.view) === k ? 'aria-current="page"' : ""}>${ico(i, 24)}<span>${l}</span>${k === "financien" && S.ready && bkNieuw().length ? `<i class="nb" aria-label="${bkNieuw().length} nieuwe betalingen">${bkNieuw().length}</i>` : ""}</button>` : `<button type="button" class="pl" data-plus aria-label="Toevoegen">${ico("plus", 26)}<span>Toevoegen</span></button>`).join("");
   let html;
   if (backend === "auth") html = vLogin();
   else if (!S.ready) html = backend === "loading" || (backend === "cloud" && !firstServerSnap) ? '<div aria-busy="true" aria-label="Laden"><div class="skel" style="height:40px;width:200px;margin-bottom:20px"></div><div class="skel" style="height:300px;margin-bottom:16px"></div><div class="skel" style="height:130px"></div></div>' : vWelkom();
   else {
     kotSet(); kotData();
-    html = ({overzicht:vVandaag, taken:vTaken, financien:vGeld, kot:vKot, inbox:vInbox, stage:vStage, analyse:vAnalyse, instellingen:vInstellingen, groteanalyse:vGroteAnalyse}[UI.view] || vVandaag)();
+    html = ({overzicht:vVandaag, taken:vTaken, financien:vGeld, kot:vKot, inbox:vInbox, stage:vStage, analyse:vAnalyse, muziek:vMuziek, instellingen:vInstellingen, groteanalyse:vGroteAnalyse}[UI.view] || vVandaag)();
   }
   // komt er enkel een bevestiging van de server binnen, dan blijft het scherm staan zoals het is
   if (soft && html === laatsteHTML && main.firstElementChild) { renderStore(); return; }
@@ -2516,7 +2538,7 @@ function renderStore(){
   const top = $("#topstore"); if (top) top.innerHTML = off || backend === "local" ? html : "";
 }
 function afterRender(){
-  looppiste();
+  looppiste(); if (window.MZ) MZ.na();
   if (UI.view === "analyse" && window.__charts && $("#ch-inc")) {
     hbar($("#ch-inc"), window.__charts.inc, "var(--income)"); hbar($("#ch-out"), window.__charts.out, "var(--expense)", 5); trendChart($("#ch-trend"), window.__charts.trend);
   }
@@ -2535,6 +2557,10 @@ function looppiste(){
     t.style.strokeDasharray = `${q * 100} 100`; t.getBoundingClientRect(); t.style.strokeDasharray = dash(p);
   });
 }
+/* het onderdeel Muziek staat in muziek.js */
+const muziekLaadt = () => '<div class="skel" style="height:260px" aria-busy="true" aria-label="Laden"></div>';
+const vMuziek = () => window.MZ ? MZ.view() : kop("Muziek", "", "", ['data-nav="overzicht"', "Vandaag"]) + muziekLaadt();
+BREED.addEventListener("change", () => render());
 function vLogin(){
   return `<div class="login">${logo(60)}<h1>Life OS</h1>
     <form data-login autocomplete="on" style="display:grid;gap:12px">
@@ -2577,7 +2603,7 @@ function vVandaag(){
   ${laat.length || oud.length ? sectie("Blijven liggen", `<ul class="li cd">${laat.map(x => { const n = -dueInfo(x).n; return `<li data-key="t${x.id}">${vink(`data-toggle="${x.id}"`, false, x.title)}<button type="button" class="mn" data-edit-task="${x.id}"><b>${esc(x.title)}</b><small class="bad">${inTotaal(n, "dag", "dagen")} te laat</small></button>${knop(`data-day="pick" data-id="${x.id}"`, morgen ? "Morgen" : "Vandaag", "sm")}</li>`; }).join("")}${oud.map(i => `<li data-key="d${i.id}">${vink(`data-day="toggle" data-id="${i.id}"`, false, titelVan(i))}<button type="button" class="mn" data-dagitem="${i.id}"><b>${esc(titelVan(i))}</b><small>van ${dag(i.date)}</small></button>${knop(`data-day="today" data-id="${i.id}"`, "Vandaag", "sm")}</li>`).join("")}</ul>`) : ""}
   </div><div>
   ${bkBanner()}${sectie("Terug te krijgen", `<div class="cd">${naar('data-geld="kot"', "kot", `Kot, van ${esc(mamaNaam().toLowerCase() === "mama" ? "mama" : mamaNaam())}`, due ? `rekening van ${wekenNaam(rekWeken()).toLowerCase()} staat klaar om te maken` : los.length ? inTotaal(los.length, "bonnetje", "bonnetjes") + " nog niet afgerekend" : "alles afgerekend", `<b>${eur(Math.max(0, kc.open))}</b>`)}${naar('data-geld="anderen"', "men", "Anderen", oi ? esc(wie.slice(0, 2).join(" en ")) + (wie.length > 2 ? " en anderen" : "") + (oo ? `, jij moet nog ${eur(oo)}` : "") : oo ? `jij moet nog ${eur(oo)}` : "alles verrekend", `<b>${eur(oi)}</b>`)}</div>`)}
-  ${sectie("In het oog", `<div class="cd">${naar('data-geld="mijn"', "geld", "Geld in " + maand(monthKey(t)), `${eur(s.in)} in, ${eur(s.out)} uit`, `<b>${signed(s.net)}</b>`)}${naar('data-nav="stage"', "stage", "Stage", m >= doel ? "je uren zijn rond" : `nog ${hm(doel - m)} te doen`, `<b>${hm(m)}</b>`)}</div>`)}
+  ${sectie("In het oog", `<div class="cd">${naar('data-geld="mijn"', "geld", "Geld in " + maand(monthKey(t)), `${eur(s.in)} in, ${eur(s.out)} uit`, `<b>${signed(s.net)}</b>`)}${naar('data-nav="stage"', "stage", "Stage", m >= doel ? "je uren zijn rond" : `nog ${hm(doel - m)} te doen`, `<b>${hm(m)}</b>`)}${window.MZ ? MZ.vandaag() : ""}</div>`)}
   </div></div>`;
 }
 function dagItemForm(id){
@@ -2785,12 +2811,13 @@ const INST = {
   stage: ["Stagegegevens", () => { const s = stageData(); return `<div class="fs">${veld("Naam student", 'data-stset="student"', s.student)}${veld("Opleiding", 'data-stset="opleiding"', s.opleiding)}${veld("Stageplaats", 'data-stset="place"', s.place)}${veld("Stagementor", 'data-stset="mentor"', s.mentor, 'placeholder="naam"')}${veld("Doel in uren", 'data-stset="goal"', s.goal, 'inputmode="numeric"')}</div>`; }],
   back: ["Back-up en export", () => { const n = S.tasks.filter(t => t.demo).length + S.tx.filter(t => t.demo).length + kotData().items.filter(i => i.demo).length;
     return `<div class="cd">${naar('data-act="backup"', "doos", "Back-up maken", "alles in één JSON-bestand")}<label class="rw" style="cursor:pointer"><span class="ic">${ico("doos")}</span><span class="mn"><b>Back-up terugzetten</b><small>kies een JSON-bestand, vervangt je huidige gegevens</small></span><input type="file" accept=".json,application/json" data-import hidden>${ico("r", 18)}</label>${naar('data-act="notion"', "doos", "Exporteer voor Notion", "taken, geld en kot in één zip")}${naar('data-act="csv-copy"', "doos", "CSV kopiëren", "per onderdeel")}</div>${sectie("Voorbeelddata", `<div class="cd">${n ? naar('data-act="wipe-demo"', "wis", "Voorbeelddata wissen", `${n} regels, je eigen invoer blijft staan`) : naar('data-act="load-demo"', "doos", "Voorbeelddata laden", "om iets uit te proberen, later weer te wissen")}</div>`)}`; }],
+  muziek: ["Muziek", () => window.MZ ? MZ.inst() : muziekLaadt()],
   acc: ["Account", () => `<div class="cd pd"><p><b>${CUR_USER ? "Aangemeld" : "Niet aangemeld"}</b></p><p class="muted small">${CUR_USER ? esc(CUR_USER.email || "") + ". Je gegevens synchroniseren tussen je toestellen." : "Je gegevens staan alleen op dit toestel."}</p><p id="accstore" style="margin-top:8px"></p></div>${CUR_USER ? `<div class="stk">${knop("data-logout", "Afmelden", "w")}</div>` : ""}`]
 };
 function vInstellingen(){
   if (UI.inst && INST[UI.inst]) return kop(INST[UI.inst][0], "", "", ['data-nav="instellingen"', "Instellingen"]) + `<div class="nar">${INST[UI.inst][1]()}</div>`;
   const g = l => `<div class="cd">${l.join("")}</div>`, n = notifySet(), aan = ["reminders","daily","dayBefore","kot","bank"].filter(k => n[k]).length, i = (k, ic, t, s) => naar(`data-inst="${k}"`, ic, t, s);
-  return kop("Instellingen", "", "", ['data-nav="overzicht"', "Vandaag"]) + `<div class="two"><div>${g([naar('data-nav="groteanalyse"', "graf", "Grote analyse", "geld, kot, stage, taken en lijstje samen")])}${sectie("App", g([i("meld", "bel", "Meldingen", PUSH_STATE === "aan" ? `5 soorten, ${aan} aan` : pushTekst()), i("weer", "oog", "Weergave", {system:"zoals je toestel", light:"licht", dark:"donker"}[themePref()])]))}${sectie("Gegevens", g([i("back", "doos", "Back-up en export", "JSON, Notion, CSV"), i("acc", "slot", "Account", CUR_USER ? "aangemeld" : "alleen op dit toestel")]))}</div><div>${sectie("Onderdelen", g([i("bank", "geld", "Bankkoppeling", bankSet().enabled ? ((S.bank || {}).status === "actief" ? "Fintro gekoppeld" : "nog niet klaar") : "Fintro koppelen"), i("geld", "geld", "Categorieën en budgetten"), i("grens", "graf", "Jaargrenzen", "studentenarbeid, vrijwilligerswerk"), i("kot", "kot", "Kot en mama", "rekeningnummer, afrekendag, favorieten"), i("taak", "taken", "Taakcategorieën"), i("stage", "stage", "Stagegegevens")]))}</div></div><p class="nt">Life OS 3.0</p>`;
+  return kop("Instellingen", "", "", ['data-nav="overzicht"', "Vandaag"]) + `<div class="two"><div>${g([naar('data-nav="groteanalyse"', "graf", "Grote analyse", "geld, kot, stage, taken en lijstje samen")])}${sectie("App", g([i("meld", "bel", "Meldingen", PUSH_STATE === "aan" ? `5 soorten, ${aan} aan` : pushTekst()), i("weer", "oog", "Weergave", {system:"zoals je toestel", light:"licht", dark:"donker"}[themePref()])]))}${sectie("Gegevens", g([i("back", "doos", "Back-up en export", "JSON, Notion, CSV"), i("acc", "slot", "Account", CUR_USER ? "aangemeld" : "alleen op dit toestel")]))}</div><div>${sectie("Onderdelen", g([i("bank", "geld", "Bankkoppeling", bankSet().enabled ? ((S.bank || {}).status === "actief" ? "Fintro gekoppeld" : "nog niet klaar") : "Fintro koppelen"), i("geld", "geld", "Categorieën en budgetten"), i("grens", "graf", "Jaargrenzen", "studentenarbeid, vrijwilligerswerk"), i("kot", "kot", "Kot en mama", "rekeningnummer, afrekendag, favorieten"), i("taak", "taken", "Taakcategorieën"), i("stage", "stage", "Stagegegevens"), i("muziek", "muziek", "Muziek", "Spotify-export en koppeling")]))}</div></div><p class="nt">Life OS 3.0</p>`;
 }
 function vGroteAnalyse(){
   if (!UI.gaPer) UI.gaPer = "half";
@@ -2903,7 +2930,7 @@ const BEWEEG = (() => {
   document.addEventListener("submit", () => { tik = {t:Date.now(), toets:false}; }, true);
   document.addEventListener("keydown", () => { tik = {t:Date.now(), toets:true}; }, true);
   const net = () => Date.now() - tik.t < 600;
-  const diepte = () => ({analyse:1, instellingen:1, groteanalyse:2}[UI.view] || 0) + (UI.view === "instellingen" && UI.inst ? 1 : 0) + (UI.view === "kot" && UI.kotReview ? 1 + (UI.kotReview.edit ? 1 : 0) : 0) + (UI.view === "stage" && UI.stLog ? 1 : 0);
+  const diepte = () => ({analyse:1, muziek:1, instellingen:1, groteanalyse:2}[UI.view] || 0) + (UI.view === "instellingen" && UI.inst ? 1 : 0) + (UI.view === "kot" && UI.kotReview ? 1 + (UI.kotReview.edit ? 1 : 0) : 0) + (UI.view === "stage" && UI.stLog ? 1 : 0);
   const pagina = () => [UI.view, UI.view === "kot" && UI.kotTab, UI.view === "instellingen" && UI.inst, UI.view === "kot" && UI.kotReview && (UI.kotReview.statementId || "nieuw") + !!UI.kotReview.edit, UI.view === "stage" && UI.stLog].join("|");
   const filter = () => [UI.dayTab, UI.taskView, UI.calOpen, UI.selDay, JSON.stringify(UI.tf), UI.finMonth, UI.finCat, UI.finSearch, UI.domain, UI.kotWeek].join("|");
   const groepen = () => alle("#main .seg,#nav,#modal .seg"), rijen = () => alle("#main [data-key]").filter(r => !r.classList.contains("gh")), aan = r => !!een(".ck.on", r);
@@ -3260,6 +3287,8 @@ function bkInst(){
   try {
     const q = new URLSearchParams(location.search);
     if (!q.has("code") && !q.has("error")) return;
+    // state begint met "mz.": dit antwoord komt van Spotify, niet van de bank
+    if ((q.get("state") || "").startsWith("mz.")) { sessionStorage.setItem("lifeos-muziekcode", JSON.stringify({code:q.get("code") || "", state:q.get("state"), error:q.get("error") || ""})); history.replaceState(null, "", location.pathname + "#instellingen"); UI.inst = "muziek"; return; }
     sessionStorage.setItem("lifeos-bankcode", JSON.stringify({code:q.get("code") || "", state:q.get("state") || "", error:q.get("error_description") || q.get("error") || ""}));
     history.replaceState(null, "", location.pathname + "#instellingen"); UI.inst = "bank";
   } catch(e) {}
@@ -3333,5 +3362,6 @@ new MutationObserver(ms => ms.forEach(m => {
 
 
 </script>
+<script src="muziek.js"></script>
 </body>
 </html>
