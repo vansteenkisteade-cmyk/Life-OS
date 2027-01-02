@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Herstel &amp; belasting</title>
+<link rel="icon" href="sport/icoon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07603f">
+<meta name="apple-mobile-web-app-title" content="Life OS">
+<link rel="stylesheet" href="sport/app.css">
+<link rel="stylesheet" href="sport/lifeos.css">
+<script src="sport/lettertype.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<header class="held" id="held">
+  <div class="rand bovenbalk">
+    <a class="knop terug" href="./#overzicht"><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>Life OS</a>
+    <img src="sport/icoon.svg" alt="" width="34" height="34">
+    <h1>Herstel &amp; belasting</h1>
+    <div class="acties">
+      <span id="bijgewerkt" aria-live="polite"></span>
+      <button id="ververs" class="knop">Ververs</button>
+      <button id="open-drempels" class="knop">Drempels en zones</button>
+      <button id="open-koppelingen" class="knop">Koppelingen</button>
+    </div>
+  </div>
+  <div class="rand" id="meldingen"></div>
+  <div id="leeg" class="rand leeg" hidden></div>
+  <div class="rand" id="held-in" hidden>
+    <div class="advies">
+      <div>
+        <p class="datum" id="oordeel-datum"></p>
+        <h2 id="oordeel"></h2>
+        <p id="redenen"></p>
+        <div class="dagtraining" id="dagtraining"></div>
+      </div>
+      <figure id="schaal"></figure>
+    </div>
+    <dl class="cijfers" id="cijfers"></dl>
+  </div>
+</header>
+
+<main id="inhoud" hidden>
+  <div class="periodebalk rand"><div class="balk">
+    <div class="reis" role="group" aria-label="Kies een dag">
+      <button id="dag-terug" aria-label="Vorige dag"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M12.5 4 6.5 10l6 6"/></svg></button>
+      <span id="dag-nu" aria-live="polite"></span>
+      <button id="dag-verder" aria-label="Volgende dag"><svg viewBox="0 0 20 20" width="18" height="18"><path d="m7.500 4 6 6-6 6"/></svg></button>
+      <button id="dag-vandaag" class="knop" hidden>Naar vandaag</button>
+    </div>
+    <nav aria-label="Onderdelen"><a href="#seizoen">Belasting</a><a href="#hrv">HRV</a><a href="#nacht">Nacht</a><a href="#training">Training</a></nav>
+    <div class="keuze" id="periode" role="group" aria-label="Periode">
+      <button data-v="30">30 dagen</button><button data-v="90">90 dagen</button><button data-v="0">Alles</button>
+    </div>
+  </div></div>
+
+  <section id="seizoen">
+    <div class="rand kop">
+      <div><h2>Je seizoen als etappeprofiel</h2>
+      <p>De berg is je fitness (CTL), je gemiddelde TSS over 42 dagen. De gele lijn is je vermoeidheid (ATL) over 7 dagen. Het vlak ertussen is je vorm (TSB): geel als je belast bent, lichtblauw als je fris bent. Klik of sleep over de berg om terug te kijken.</p><p id="drempel-hint" hidden>Berekend met geschatte drempels. <button class="link" id="hint-drempels">Vul je eigen waarden in</button></p></div>
+      <button id="speel" class="knop" aria-pressed="false"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path class="start" d="M5 3v14l12-7z"/><path class="pauze" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg><span id="speel-tekst">Speel je seizoen af</span></button>
+    </div>
+    <div id="g-seizoen" class="grafiek"></div>
+  </section>
+
+  <div class="diep">
+  <section id="hrv" class="rand blok">
+    <div class="kop">
+      <div><h2>HRV-balans</h2><p id="hrv-uitleg"></p></div>
+      <div class="keuze" id="band" role="group" aria-label="Normaal bereik over">
+        <button data-v="b60">60 dagen</button><button data-v="b30">30 dagen</button>
+      </div>
+    </div>
+    <div class="legenda" id="leg-hrv"></div>
+    <div class="grafiek" id="g-hrv"></div>
+  </section>
+
+  <section id="nacht" class="nacht"><div class="rand twee">
+    <div>
+      <div class="kop"><div><h2>Slaap</h2><p>Uren per nacht, met je diepe slaap onderaan</p></div></div>
+      <div class="legenda" id="leg-slaap"></div>
+      <div class="grafiek" id="g-slaap"></div>
+    </div>
+    <div>
+      <div class="kop"><div><h2>Rusthartslag</h2><p>Laagste hartslag per nacht, in slagen per minuut</p></div></div>
+      <div class="legenda" id="leg-rhr"></div>
+      <div class="grafiek" id="g-rhr"></div>
+    </div>
+  </div></section>
+
+  <div id="dageraad" class="dageraad" aria-hidden="true"></div>
+  </div>
+
+  <section id="training" class="rand blok">
+    <div class="kop">
+      <div><h2>Training, dag per dag</h2><p id="week-uitleg"></p></div>
+      <div class="keuze" id="maat" role="group" aria-label="Toon">
+        <button data-v="load">TSS</button><button data-v="uren">Uren</button><button data-v="km">Kilometers</button>
+      </div>
+    </div>
+    <div class="legenda" id="leg-week"></div>
+    <div class="grafiek" id="g-week"></div>
+  </section>
+
+  <section class="rand blok">
+    <div class="kop">
+      <div><h2>Alle trainingen</h2><p id="act-aantal"></p><p>Klik op een training om alles te bekijken.</p></div>
+      <div class="keuze" id="sportfilter" role="group" aria-label="Sport">
+        <button data-v="">Alle</button><button data-v="lopen">Lopen</button><button data-v="fietsen">Fietsen</button><button data-v="zwemmen">Zwemmen</button><button data-v="overig">Overig</button>
+      </div>
+    </div>
+    <div class="tabel"><table id="t-act"></table></div>
+    <button class="knop" id="meer" hidden>Toon meer</button>
+    <details id="dagcijfers">
+      <summary>Alle dagcijfers</summary>
+      <p><button class="knop" id="csv">Download als CSV</button></p>
+      <div class="tabel hoog"><table id="t-dag"></table></div>
+    </details>
+  </section>
+
+  <section id="slot" class="slot" hidden>
+    <div id="slot-berg"></div>
+    <div class="veld"><div class="rand"><h2>Tot op de top</h2><p id="slot-tekst"></p><button class="knop" id="slot-dag">Bekijk die dag</button></div></div>
+  </section>
+</main>
+
+<dialog id="training-detail" aria-labelledby="td-naam">
+  <header class="td-top">
+    <div class="rand">
+      <div class="td-acties"><button class="knop" id="td-sluit">Terug<span class="lang"> naar dashboard</span></button><button class="knop" id="td-vorige">Vorige<span class="lang"> training</span></button><button class="knop" id="td-volgende">Volgende<span class="lang"> training</span></button></div>
+      <p class="datum" id="td-datum"></p>
+      <h2 id="td-naam"></h2>
+      <dl id="td-cijfers"></dl>
+    </div>
+    <div id="td-berg"></div>
+  </header>
+  <div class="rand" id="td-inhoud"></div>
+</dialog>
+
+<dialog id="drempels" aria-labelledby="kop-drempels">
+  <div class="kop"><h2 id="kop-drempels">Drempels en zones</h2><button class="knop" id="sluit-drempels">Sluit</button></div>
+  <div class="keuze" id="zone-sport" role="group" aria-label="Sport"></div>
+  <form id="drempel-form" class="kader" novalidate>
+    <h3 id="drempel-kop">Drempels</h3>
+    <div class="drempel-rijen" data-sport="lopen">
+      <span></span><b>Tempo per km</b><b>Hartslag</b>
+      <b>Eerste drempel</b><input name="loop1" placeholder="4:45" aria-label="Eerste drempel, tempo per km"><input name="hf1" inputmode="numeric" aria-label="Eerste drempel, hartslag">
+      <b>Tweede drempel</b><input name="loop" placeholder="3:55" aria-label="Tweede drempel, tempo per km"><input name="hf" inputmode="numeric" aria-label="Tweede drempel, hartslag">
+    </div>
+    <div class="drempel-rijen" data-sport="fietsen">
+      <span></span><b>FTP in watt</b><b>Hartslag</b>
+      <b>Drempel</b><input name="ftp" inputmode="numeric" aria-label="FTP in watt"><input name="hf_fiets" inputmode="numeric" aria-label="Drempelhartslag fietsen">
+    </div>
+    <div class="drempel-rijen" data-sport="zwemmen">
+      <span></span><b>Tempo per 100 m</b><b>Hartslag</b>
+      <b>Drempel</b><input name="zwem" placeholder="1:40" aria-label="Drempeltempo zwemmen per 100 meter"><input name="hf_zwem" inputmode="numeric" aria-label="Drempelhartslag zwemmen">
+    </div>
+    <p class="zacht" id="drempel-uitleg"></p>
+    <div class="velden drie">
+      <label>Maximale hartslag<input name="hf_max" inputmode="numeric"></label>
+      <label>Rusthartslag<input name="hf_rust" inputmode="numeric"></label>
+      <label>Hartslagformule<select name="variant"><option value="m">Voor mannen</option><option value="v">Voor vrouwen</option></select></label>
+    </div>
+    <p class="zacht">Deze drie gelden voor al je sporten.</p>
+    <label class="zone-van">Geldt vanaf<input name="van" type="date"></label>
+    <p class="zacht">Vul de datum van je test in, dan houden oudere trainingen hun oude drempels. Zonder datum gelden de waarden vanaf het begin.</p>
+    <button class="knop hoofd">Bewaar drempels</button>
+    <p id="drempel-fout" role="alert"></p>
+    <details id="drempel-vroeger"><summary>Je drempels door de tijd</summary><div id="drempel-lijst"></div></details>
+  </form>
+  <form id="zone-form" class="kader" novalidate>
+    <div class="zone-kop"><h3 id="zone-kop">Zones</h3><div class="keuze" id="zone-soort" role="group" aria-label="Soort zones"></div></div>
+    <p class="zacht" id="zone-uitleg"></p>
+    <div id="zone-rijen"></div>
+    <div class="zone-knoppen"><button type="button" class="knop" id="zone-erbij">Zone erbij</button><button type="button" class="knop" id="zone-eraf">Zone eraf</button><button type="button" class="knop" id="zone-voorstel">Voorstel uit mijn drempels</button></div>
+    <label class="zone-van">Geldt vanaf<input name="van" type="date"></label>
+    <p class="zacht">Zonder datum gelden deze zones voor al je trainingen. Met een datum houden oudere trainingen hun oude zones.</p>
+    <button class="knop hoofd">Bewaar zones</button>
+    <p id="zone-melding" role="alert"></p>
+    <div id="zone-lijst"></div>
+  </form>
+</dialog>
+
+<dialog id="koppelingen" aria-labelledby="kop-koppelingen">
+  <div class="kop"><h2 id="kop-koppelingen">Koppelingen</h2><button class="knop" id="sluit">Sluit</button></div>
+  <section><h3>Oura</h3><p id="oura-stand"></p></section>
+  <section><h3>Garmin</h3><p id="garmin-stand"></p></section>
+  <section><h3>Je Mac</h3><p>Je Mac haalt elk uur nieuwe gegevens op en stuurt ze door. Opnieuw koppelen doe je daar: open Sportdashboard en klik op Koppelingen.</p></section>
+</dialog>
+<script src="sport/wolk-v1-reserve.js"></script>
+<script src="sport/grafiek.js"></script>
+<script src="sport/app.js"></script>
+<script src="sport/training.js"></script>
+<script src="sport/zones.js"></script>
+</body>
+</html>
