@@ -1,6 +1,6 @@
 /* Life OS service worker: offline + meldingen */
-const VERSION = "lifeos-v6";
-const SHELL = ["./", "./index.html", "./betaal.html", "./qr.js", "./config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
+const VERSION = "lifeos-v7";
+const SHELL = ["./", "./index.html", "./betaal.html", "./qr.js", "./groef.html", "./config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 const CDN = [
   "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",

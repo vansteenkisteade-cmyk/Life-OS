@@ -1,0 +1,21 @@
+name: Life OS muziek
+# Haalt je laatste nummers op bij Spotify, als je Spotify gekoppeld hebt in Life OS.
+on:
+  schedule:
+    - cron: "17,47 * * * *"  # elk half uur gepland; GitHub slaat in de praktijk beurten over
+  workflow_dispatch: {}      # handmatig starten: Actions, Life OS muziek, Run workflow
+permissions: { contents: read }
+concurrency: { group: muziek, cancel-in-progress: false }
+jobs:
+  muziek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults: { run: { working-directory: meldingen } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - run: node muziek.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
