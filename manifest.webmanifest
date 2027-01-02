@@ -50,6 +50,10 @@
     {
       "name": "Muziek",
       "url": "./groef.html"
+    },
+    {
+      "name": "Sport",
+      "url": "./sport.html"
     }
   ]
 }

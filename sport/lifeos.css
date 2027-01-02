@@ -1,0 +1,6 @@
+/* Enkel voor Life OS: de weg terug en de randen van een iPhone. */
+.held{padding-top:env(safe-area-inset-top)}
+.terug{display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:none;color:inherit}
+.terug svg{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.periodebalk{top:max(10px,env(safe-area-inset-top))}
+.td-top{padding-top:max(18px,env(safe-area-inset-top))}

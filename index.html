@@ -487,6 +487,8 @@ details.bk-l{padding:2px 14px 8px}details.bk-l[open]{padding-bottom:14px}
 /* ---------- knop naar Groef ---------- */
 .mzk{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 12px;border-radius:99px;background:var(--so);text-decoration:none;font-weight:600;font-size:15px}.mzn{display:none}
 @media(min-width:760px){.mzk{display:none}.mzn{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:48px;border-radius:14px;text-decoration:none;font-size:16px;font-weight:500}}
+@media(max-width:430px){.mzk{padding:0 12px}.mzk svg{display:none}.ha{gap:6px}}
+@media(max-width:385px){header.h .hr h1{font-size:30px}}
 @media(hover:hover) and (pointer:fine){.mzn:hover{background:var(--ho)}}
 </style>
 </head>
@@ -2455,6 +2457,7 @@ const PAD = {dag:'<circle cx="12" cy="12" r="4.2"/><path d="M12 3v1.8M12 19.2V21
   stage:'<path d="M12 7.500V12l3 2"/><circle cx="12" cy="12" r="8.500"/>', plus:'<path d="M12 5v14M5 12h14"/>', r:'<path d="m9 5 7 7-7 7"/>', l:'<path d="m15 5-7 7 7 7"/>', x:'<path d="m6 6 12 12M18 6 6 18"/>',
   ok:'<path d="m5 12.500 4.500 4.500L19 7.500"/>', zoek:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.500-4.500"/>', filter:'<path d="M4 7h16M7 12h10M10 17h4"/>',
   kot:'<path d="M4 11.500 12 5l8 6.500V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M10 20v-5h4v5"/>', men:'<circle cx="9" cy="8.500" r="3"/><path d="M3.500 19c.4-3.300 2.600-5 5.500-5s5.100 1.700 5.500 5M15.500 6a2.800 2.800 0 0 1 0 5.300M17.500 14.500c1.800.7 2.800 2.200 3 4.500"/>',
+  sport:'<path d="M2.500 12.500h4l3-8 5 15 3-7h4"/>',
   muziek:'<path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/>',
   graf:'<path d="M5 20v-7M12 20V5M19 20v-10"/>', bel:'<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/>', deel:'<path d="M12 15V4M8 7.500 12 4l4 3.500M6 12v7h12v-7"/>',
   slot:'<rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', oog:'<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17A8.500 8.500 0 0 0 12 3.500" fill="currentColor"/>',
@@ -2491,13 +2494,15 @@ const voornaam = () => volleNaam().trim().split(/\s+/)[0] || "Ade";
 const NAVI = [["overzicht","dag","Vandaag"],["taken","taken","Taken"],["","plus","Toevoegen"],["financien","geld","Geld"],["stage","stage","Stage"]];
 /* Muziek is de app Groef: een eigen scherm (groef.html), zonder de balk van Life OS */
 const GROEF = "groef.html";
+/* Sport is het Sportdashboard van de Mac: ook een eigen scherm (sport.html) */
+const SPORTAPP = "sport.html";
 const navSleutel = v => ({analyse:"financien", kot:"financien", inbox:"financien", instellingen:"overzicht", groteanalyse:"overzicht"}[v] || v);
 let laatsteHTML = "";
 function render(soft){
   const main = $("#main"), nav = $("#nav"), vrij = backend === "auth" || !S.ready;
   const voor = soft ? null : BEWEEG.snap();
   document.body.classList.toggle("vrij", vrij); nav.hidden = vrij;
-  $("#navknoppen").innerHTML = NAVI.map(([k, i, l]) => k ? `<button type="button" data-nav="${k}" ${navSleutel(UI.view) === k ? 'aria-current="page"' : ""}>${ico(i, 24)}<span>${l}</span>${k === "financien" && S.ready && bkNieuw().length ? `<i class="nb" aria-label="${bkNieuw().length} nieuwe betalingen">${bkNieuw().length}</i>` : ""}</button>` : `<button type="button" class="pl" data-plus aria-label="Toevoegen">${ico("plus", 26)}<span>Toevoegen</span></button>`).join("") + `<a class="mzn" href="${GROEF}">${ico("muziek", 24)}<span>Muziek</span></a>`;
+  $("#navknoppen").innerHTML = NAVI.map(([k, i, l]) => k ? `<button type="button" data-nav="${k}" ${navSleutel(UI.view) === k ? 'aria-current="page"' : ""}>${ico(i, 24)}<span>${l}</span>${k === "financien" && S.ready && bkNieuw().length ? `<i class="nb" aria-label="${bkNieuw().length} nieuwe betalingen">${bkNieuw().length}</i>` : ""}</button>` : `<button type="button" class="pl" data-plus aria-label="Toevoegen">${ico("plus", 26)}<span>Toevoegen</span></button>`).join("") + `<a class="mzn" href="${GROEF}">${ico("muziek", 24)}<span>Muziek</span></a><a class="mzn" href="${SPORTAPP}">${ico("sport", 24)}<span>Sport</span></a>`;
   let html;
   if (backend === "auth") html = vLogin();
   else if (!S.ready) html = backend === "loading" || (backend === "cloud" && !firstServerSnap) ? '<div aria-busy="true" aria-label="Laden"><div class="skel" style="height:40px;width:200px;margin-bottom:20px"></div><div class="skel" style="height:300px;margin-bottom:16px"></div><div class="skel" style="height:130px"></div></div>' : vWelkom();
@@ -2573,7 +2578,7 @@ function vVandaag(){
   const opLijst = new Set(dayData().items.filter(i => i.date === date && i.taskId).map(i => i.taskId)), laat = teLaat().filter(x => !opLijst.has(x.id)), oud = dayData().items.filter(i => !i.done && i.date < t);
   const s = sums(txInMonth(monthKey(t), false)), kc = kotCalc(), due = kotDue(), los = kotLos(), m = stageTotal(), doel = (+stageData().goal || 130) * 60, oi = othersOpenTotal(), oo = othersOweTotal();
   const wie = othersOpenByPerson().filter(p => p.get > 0).map(p => p.person), nu = new Date(), titelVan = i => { const tk = i.taskId && S.tasks.find(x => x.id === i.taskId); return tk ? tk.title : i.text; };
-  return `<header class="h"><div class="hr"><div><p>${DAYSFULL[nu.getDay()]} ${nu.getDate()} ${MONTHS[nu.getMonth()]}</p><h1>Dag ${esc(voornaam())}</h1><span id="topstore"></span></div><div class="ha"><a class="mzk" href="${GROEF}">${ico("muziek", 20)}Muziek</a><button type="button" class="av" data-nav="instellingen" aria-label="Instellingen">${esc(voornaam()[0])}</button></div></div></header>
+  return `<header class="h"><div class="hr"><div><p>${DAYSFULL[nu.getDay()]} ${nu.getDate()} ${MONTHS[nu.getMonth()]}</p><h1>Dag ${esc(voornaam())}</h1><span id="topstore"></span></div><div class="ha"><a class="mzk" href="${GROEF}">${ico("muziek", 20)}Muziek</a><a class="mzk" href="${SPORTAPP}">${ico("sport", 20)}Sport</a><button type="button" class="av" data-nav="instellingen" aria-label="Instellingen">${esc(voornaam()[0])}</button></div></div></header>
   <div class="two"><div>
   <section class="hero trk" data-p="${it.length ? dn / it.length : 0}" data-r="dag${morgen ? 1 : 0}"><div class="hi">
     <div class="ht">${keuze('data-day="tab" data-tab', [["vandaag","Vandaag"],["morgen","Morgen"]], morgen ? "morgen" : "vandaag", "Dag")}<span class="cnt">${it.length ? `${dn} van ${it.length}` : ""}</span></div>
